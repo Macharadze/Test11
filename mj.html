@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>King of Pop</title>
+<style>
+  :root { --gold:#ffd98a; --text:#f6f2ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; color:var(--text); text-align:center; overflow-x:hidden;
+    font-family:"Segoe UI","Noto Sans Georgian",system-ui,sans-serif;
+    background:radial-gradient(ellipse at 50% 30%,#2a1a44,#0b0714 75%) fixed;
+    display:flex; flex-direction:column; align-items:center; padding:16px; }
+  .back { align-self:flex-start; color:var(--gold); text-decoration:none; padding:8px 4px; position:relative; z-index:3; }
+  h1 { margin:4px 0; color:var(--gold); font-size:clamp(1.6rem,5vw,2.4rem); letter-spacing:.08em; position:relative; z-index:3;
+    text-shadow:0 0 18px rgba(255,217,138,.6); }
+  svg { width:min(430px,94vw); height:auto; position:relative; z-index:2; }
+
+  .beam { fill:url(#beam); animation:pulse 3s ease-in-out infinite; transform-origin:50% 0; }
+  .pop { opacity:0; animation:pop .7s cubic-bezier(.2,1.4,.4,1) forwards; animation-delay:var(--d,0s);
+    transform-box:fill-box; transform-origin:center bottom; }
+  .figure { animation:glide 4.5s 4s ease-in-out infinite alternate; }
+  .sparkle { fill:#fff; transform-box:fill-box; transform-origin:center; animation:spark 1.4s var(--d,0s) infinite ease-in-out; }
+  .tile { animation:tile 2.4s var(--d,0s) infinite; }
+
+  .note { position:fixed; bottom:-30px; font-size:26px; color:var(--gold); opacity:0; animation:rise linear infinite; z-index:1; }
+  .song { margin:2px 0 6px; color:var(--gold); position:relative; z-index:3; }
+  .foot { position:relative; z-index:3; max-width:420px; line-height:1.6; margin:6px 0 28px; opacity:.92; }
+  .titles { opacity:.7; font-size:.95rem; position:relative; z-index:3; }
+
+  @keyframes pop { from { opacity:0; transform:scale(.5) translateY(14px); } to { opacity:1; transform:scale(1) translateY(0); } }
+  @keyframes pulse { 0%,100% { opacity:.65; } 50% { opacity:1; } }
+  @keyframes glide { from { transform:translateX(-45px); } to { transform:translateX(45px); } }
+  @keyframes spark { 0%,100% { transform:scale(0) rotate(0); opacity:0; } 50% { transform:scale(1.6) rotate(90deg); opacity:1; } }
+  @keyframes tile { 0%,100% { fill:#2a1a44; } 33% { fill:#6b2a8a; } 66% { fill:#1a4a8a; } }
+  @keyframes rise { 0% { transform:translateY(0) rotate(-10deg); opacity:0; } 15% { opacity:.9; } 100% { transform:translateY(-105vh) rotate(15deg); opacity:0; } }
+</style>
+</head>
+<body>
+  <a class="back" href="index.html">← კალენდარში</a>
+  <h1>🕺 KING OF POP</h1>
+
+  <svg viewBox="0 0 400 480" aria-label="მაიკლ ჯექსონი, მუნვოქი">
+    <defs>
+      <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity=".55"/>
+        <stop offset="1" stop-color="#fff" stop-opacity=".04"/>
+      </linearGradient>
+    </defs>
+
+    <!-- სცენის შუქი -->
+    <polygon class="beam" points="170,0 230,0 345,450 55,450"/>
+
+    <!-- იატაკი -->
+    <g id="floor"></g>
+    <ellipse cx="200" cy="448" rx="150" ry="18" fill="rgba(255,255,255,.12)"/>
+
+    <g class="figure">
+      <ellipse cx="205" cy="446" rx="90" ry="9" fill="rgba(0,0,0,.45)"/>
+
+      <!-- ფეხები -->
+      <g class="pop" style="--d:.2s">
+        <path d="M188 268 L168 386" stroke="#101010" stroke-width="27" stroke-linecap="round" fill="none"/>
+        <path d="M168 388 L166 416" stroke="#fff" stroke-width="17" stroke-linecap="round" fill="none"/>
+        <ellipse cx="158" cy="428" rx="28" ry="9" fill="#101010"/>
+      </g>
+      <g class="pop" style="--d:.35s">
+        <path d="M213 268 L262 370" stroke="#101010" stroke-width="27" stroke-linecap="round" fill="none"/>
+        <path d="M263 372 L274 400" stroke="#fff" stroke-width="17" stroke-linecap="round" fill="none"/>
+        <ellipse cx="284" cy="416" rx="24" ry="8" fill="#101010" transform="rotate(-62 284 416)"/>
+      </g>
+
+      <!-- ტანი -->
+      <g class="pop" style="--d:.5s">
+        <path d="M160 160 Q200 148 240 160 L231 272 L169 272 Z" fill="#141414" stroke="#2c2c2c" stroke-width="2"/>
+        <path d="M186 154 L214 154 L200 222 Z" fill="#f2f2f2"/>
+        <path d="M186 154 L200 222 L180 190 Z M214 154 L200 222 L220 190 Z" fill="#141414"/>
+        <rect x="170" y="266" width="60" height="8" fill="#2c2c2c"/>
+      </g>
+
+      <!-- მარჯვენა ხელი -->
+      <g class="pop" style="--d:.65s">
+        <path d="M233 168 L270 218 L260 264" stroke="#141414" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="259" cy="270" r="10" fill="#d9a073"/>
+      </g>
+
+      <!-- თავი -->
+      <g class="pop" style="--d:.8s">
+        <rect x="192" y="138" width="16" height="18" fill="#c8895e"/>
+        <ellipse cx="174" cy="128" rx="9" ry="24" fill="#0c0c0c"/>
+        <ellipse cx="226" cy="128" rx="9" ry="24" fill="#0c0c0c"/>
+        <circle cx="200" cy="118" r="27" fill="#d9a073"/>
+        <circle cx="190" cy="118" r="2.6" fill="#201210"/>
+        <circle cx="210" cy="118" r="2.6" fill="#201210"/>
+        <path d="M200 120 L197 130 L203 130" stroke="#a96d49" stroke-width="1.6" fill="none"/>
+        <path d="M192 136 Q200 142 208 136" stroke="#9a3b3b" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <!-- ფედორა -->
+        <g transform="rotate(-9 200 92)">
+          <ellipse cx="200" cy="93" rx="52" ry="10" fill="#0b0b0b" stroke="#2c2c2c" stroke-width="2"/>
+          <path d="M165 92 Q164 58 200 55 Q236 58 235 92 Z" fill="#101010" stroke="#2c2c2c" stroke-width="2"/>
+          <rect x="165" y="80" width="70" height="9" fill="#3a3a3a"/>
+        </g>
+      </g>
+
+      <!-- მარცხენა ხელი ქუდთან და ხელთათმანი -->
+      <g class="pop" style="--d:1s">
+        <path d="M166 168 L126 192 L146 108" stroke="#141414" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="152" cy="98" r="13" fill="#fff" stroke="#ddd"/>
+        <path d="M146 104 Q152 88 160 100" stroke="#d6d6ff" stroke-width="2" fill="none"/>
+      </g>
+
+      <!-- ბრწყინვალება -->
+      <g>
+        <path class="sparkle" style="--d:1.6s" d="M142 78 l2 7 7 2 -7 2 -2 7 -2 -7 -7 -2 7 -2z"/>
+        <path class="sparkle" style="--d:2.1s" d="M168 84 l1.5 5 5 1.5 -5 1.5 -1.5 5 -1.5 -5 -5 -1.5 5 -1.5z"/>
+        <path class="sparkle" style="--d:2.6s" d="M128 108 l1.5 5 5 1.5 -5 1.5 -1.5 5 -1.5 -5 -5 -1.5 5 -1.5z"/>
+      </g>
+    </g>
+  </svg>
+
+  <div class="song" id="song"></div>
+  <div class="titles">Billie Jean · Smooth Criminal · Thriller · Beat It</div>
+  <p class="foot">შენ ჩემი ცხოვრების ყველაზე საყვარელი რიტმი ხარ. დღეს მხოლოდ ჩვენ ვიცეკვებთ 💃🕺</p>
+
+<script>
+  // შეგიძლია ჩაწერო თქვენი სიმღერა, მაგალითად: "ჩვენი სიმღერა: ..."
+  const OUR_SONG = "";
+  if (OUR_SONG) document.getElementById("song").textContent = "🎧 " + OUR_SONG;
+
+  // იატაკის ფილები
+  const floor = document.getElementById("floor");
+  const NS = "http://www.w3.org/2000/svg";
+  for (let i = 0; i < 7; i++) {
+    const r = document.createElementNS(NS, "rect");
+    r.setAttribute("x", 50 + i * 43); r.setAttribute("y", 452); r.setAttribute("width", 40); r.setAttribute("height", 12);
+    r.setAttribute("rx", 3); r.setAttribute("class", "tile"); r.setAttribute("style", "--d:" + (i * 0.3) + "s");
+    floor.appendChild(r);
+  }
+
+  // მუსიკალური ნოტები
+  const notes = ["♪", "♫", "♬", "♩"];
+  for (let i = 0; i < 14; i++) {
+    const n = document.createElement("div");
+    n.className = "note"; n.textContent = notes[i % notes.length];
+    n.style.left = Math.random() * 100 + "vw";
+    n.style.animationDuration = 6 + Math.random() * 6 + "s";
+    n.style.animationDelay = Math.random() * 8 + "s";
+    document.body.appendChild(n);
+  }
+</script>
+</body>
+</html>

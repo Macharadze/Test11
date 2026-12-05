@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disney</title>
+<style>
+  :root { --gold:#ffd98a; --text:#f4f1ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; color:var(--text); text-align:center; overflow-x:hidden;
+    font-family:"Segoe UI","Noto Sans Georgian",system-ui,sans-serif;
+    background:linear-gradient(#0b0b2e,#2b1b5c 60%,#6b3a8a); display:flex; flex-direction:column; align-items:center; padding:16px; }
+  .back { align-self:flex-start; color:var(--gold); text-decoration:none; padding:8px 4px; position:relative; z-index:2; }
+  h1 { margin:4px 0; color:var(--gold); font-size:clamp(1.6rem,5vw,2.4rem); letter-spacing:.1em; position:relative; z-index:2;
+    text-shadow:0 0 20px rgba(255,217,138,.6); }
+  .star { position:fixed; width:3px; height:3px; border-radius:50%; background:#fff; animation:tw 3s infinite ease-in-out; z-index:0; }
+  .shoot { position:fixed; top:8%; left:-10%; width:120px; height:2px; z-index:1;
+    background:linear-gradient(90deg,transparent,#fff); transform:rotate(25deg); animation:shoot 5s 2s infinite; }
+
+  svg { width:min(440px,94vw); height:auto; position:relative; z-index:2; margin-top:8px; }
+  .out { fill:rgba(255,217,138,0); stroke:var(--gold); stroke-width:2.2; stroke-linejoin:round; stroke-linecap:round;
+    stroke-dasharray:1; stroke-dashoffset:1; animation:draw 3s ease-out forwards, fill 1.5s 3s forwards; }
+  .flag { fill:#ff6b8b; opacity:0; animation:fadeIn 1s 3.2s forwards; }
+
+  .quote { position:relative; z-index:2; max-width:460px; min-height:140px; margin-top:12px; padding:18px 22px;
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,217,138,.5); border-radius:18px; backdrop-filter:blur(4px);
+    transition:opacity .5s; }
+  .quote.out-fade { opacity:0; }
+  .q { font-size:1.35rem; font-style:italic; line-height:1.45; margin:0 0 10px; }
+  .from { color:var(--gold); font-size:.95rem; }
+  .ctrl { margin:14px 0; position:relative; z-index:2; }
+  button { background:rgba(255,255,255,.1); color:var(--text); border:1px solid var(--gold); border-radius:999px;
+    padding:10px 20px; font:inherit; cursor:pointer; }
+  button:hover { background:rgba(255,217,138,.2); }
+  .foot { position:relative; z-index:2; opacity:.85; margin:6px 0 28px; max-width:420px; line-height:1.6; }
+
+  @keyframes draw { to { stroke-dashoffset:0; } }
+  @keyframes fill { to { fill:rgba(255,217,138,.14); } }
+  @keyframes fadeIn { to { opacity:1; } }
+  @keyframes tw { 0%,100% { opacity:.2; transform:scale(.8); } 50% { opacity:1; transform:scale(1.5); } }
+  @keyframes shoot { 0% { transform:translate(0,0) rotate(25deg); opacity:1; } 25%,100% { transform:translate(130vw,60vh) rotate(25deg); opacity:0; } }
+</style>
+</head>
+<body>
+  <a class="back" href="index.html">← კალენდარში</a>
+  <h1>✨ DISNEY ✨</h1>
+
+  <svg viewBox="0 0 400 270" aria-label="დისნეის ციხე">
+    <g fill="none">
+      <path class="out" pathLength="1" d="M20 252 H380"/>
+      <!-- მარცხენა კოშკი -->
+      <path class="out" pathLength="1" d="M50 252 V152 H92 V252 M44 152 L71 100 L98 152 Z"/>
+      <!-- მარჯვენა კოშკი -->
+      <path class="out" pathLength="1" d="M308 252 V152 H350 V252 M302 152 L329 100 L356 152 Z"/>
+      <!-- შუა-მცირე კოშკები -->
+      <path class="out" pathLength="1" d="M118 252 V142 H150 V252 M112 142 L134 96 L156 142 Z"/>
+      <path class="out" pathLength="1" d="M250 252 V142 H282 V252 M244 142 L266 96 L288 142 Z"/>
+      <!-- მთავარი კოშკი -->
+      <path class="out" pathLength="1" d="M150 252 V122 H250 V252 M140 122 L200 34 L260 122 Z"/>
+      <!-- კარიბჭე -->
+      <path class="out" pathLength="1" d="M178 252 V208 A22 22 0 0 1 222 208 V252"/>
+      <!-- ფანჯრები -->
+      <path class="out" pathLength="1" d="M192 100 V88 A8 8 0 0 1 208 88 V100 Z M66 135 V125 A5 5 0 0 1 76 125 V135 Z M324 135 V125 A5 5 0 0 1 334 125 V135 Z"/>
+      <!-- ანძა -->
+      <path class="out" pathLength="1" d="M200 34 V12"/>
+    </g>
+    <path class="flag" d="M200 12 L226 20 L200 28 Z"/>
+  </svg>
+
+  <div class="quote" id="quote">
+    <p class="q" id="q"></p>
+    <div class="from" id="from"></div>
+  </div>
+  <div class="ctrl"><button id="next">✨ შემდეგი ფრაზა</button></div>
+  <p class="foot">ჩემო პრინცესა, ჩვენი ზღაპარი ახლა იწყება... 🏰</p>
+
+<script>
+const QUOTES = [
+  ["A dream is a wish your heart makes.", "Cinderella"],
+  ["Tale as old as time, song as old as rhyme.", "Beauty and the Beast"],
+  ["You were my new dream.", "Tangled"],
+  ["A whole new world, a dazzling place I never knew.", "Aladdin"],
+  ["Sometimes the smallest things take up the most room in your heart.", "Winnie the Pooh"],
+  ["Ohana means family. Family means nobody gets left behind or forgotten.", "Lilo & Stitch"],
+  ["Love is an open door.", "Frozen"],
+  ["Some people are worth melting for.", "Frozen"],
+  ["To infinity and beyond!", "Toy Story"]
+];
+let i = 0, timer;
+const box = document.getElementById("quote");
+function show(n) {
+  box.classList.add("out-fade");
+  setTimeout(() => {
+    document.getElementById("q").textContent = "“" + QUOTES[n][0] + "”";
+    document.getElementById("from").textContent = "— " + QUOTES[n][1];
+    box.classList.remove("out-fade");
+  }, 450);
+}
+function next() { i = (i + 1) % QUOTES.length; show(i); restart(); }
+function restart() { clearInterval(timer); timer = setInterval(next, 7000); }
+document.getElementById("next").onclick = next;
+document.getElementById("q").textContent = "“" + QUOTES[0][0] + "”";
+document.getElementById("from").textContent = "— " + QUOTES[0][1];
+restart();
+
+for (let s = 0; s < 70; s++) {
+  const d = document.createElement("div");
+  d.className = "star";
+  d.style.left = Math.random() * 100 + "vw";
+  d.style.top = Math.random() * 100 + "vh";
+  d.style.animationDelay = Math.random() * 3 + "s";
+  document.body.appendChild(d);
+}
+document.body.appendChild(Object.assign(document.createElement("div"), { className: "shoot" }));
+</script>
+</body>
+</html>

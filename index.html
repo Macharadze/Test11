@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>საადვენტო კალენდარი</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="snow"></canvas>
+
+  <main>
+    <header>
+      <h1>🎄 <span id="title">საადვენტო კალენდარიო თუ რაღაც ეგეთი</span> 🎄</h1>
+      <p id="subtitle"></p>
+    </header>
+
+    <section id="grid" class="grid"></section>
+
+    <footer><span id="footer"></span></footer>
+  </main>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="card">
+      <button id="close" aria-label="დახურვა">×</button>
+      <div id="m-emoji" class="m-emoji"></div>
+      <div id="m-day" class="m-day"></div>
+      <h2 id="m-title"></h2>
+      <p id="m-text"></p>
+      <div id="m-sign" class="m-sign"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="gifts.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

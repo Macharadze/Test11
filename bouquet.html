@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>შენი თაიგული</title>
+<style>
+  :root { --gold:#ffd98a; --text:#fff4f0; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; color:var(--text); text-align:center;
+    font-family:"Segoe UI","Noto Sans Georgian",system-ui,sans-serif;
+    background: radial-gradient(ellipse at top,#5a2a58,#1a0f2e 75%) fixed;
+    display:flex; flex-direction:column; align-items:center; padding:16px; overflow-x:hidden; }
+  .back { align-self:flex-start; color:var(--gold); text-decoration:none; padding:8px 4px; }
+  h1 { margin:4px 0 0; color:var(--gold); font-size:clamp(1.5rem,5vw,2.2rem); }
+  svg { width:min(420px,92vw); height:auto; }
+  .msg { opacity:0; animation:fade 1.5s 6.2s forwards; max-width:420px; line-height:1.6; }
+  .msg b { color:var(--gold); }
+  button { margin:14px 0 24px; background:rgba(255,255,255,.1); color:var(--text); border:1px solid var(--gold);
+    border-radius:999px; padding:10px 20px; font:inherit; cursor:pointer; opacity:0; animation:fade 1s 7s forwards; }
+  button:hover { background:rgba(255,217,138,.2); }
+
+  .stem { fill:none; stroke:#5fbf72; stroke-width:5; stroke-linecap:round;
+    stroke-dasharray:1; stroke-dashoffset:1; animation:draw 1.4s ease-out forwards; }
+  .leaf { fill:#4aa862; transform-box:fill-box; transform-origin:center; opacity:0;
+    animation:pop .6s cubic-bezier(.2,1.4,.4,1) forwards; }
+  .bloom { transform-box:fill-box; transform-origin:center; transform:scale(0); opacity:0;
+    animation:bloom 1s cubic-bezier(.2,1.4,.4,1) forwards; }
+  .wrap { opacity:0; animation:fade .8s 4.6s forwards; }
+  .float { position:fixed; top:-30px; font-size:22px; animation:fall linear forwards; pointer-events:none; }
+
+  @keyframes draw { to { stroke-dashoffset:0; } }
+  @keyframes pop { to { opacity:1; transform:scale(1) rotate(var(--r,0deg)); } from { transform:scale(0); } }
+  @keyframes bloom { to { transform:scale(1) rotate(0); opacity:1; } from { transform:scale(0) rotate(-120deg); } }
+  @keyframes fade { to { opacity:1; } }
+  @keyframes fall { to { transform:translateY(110vh) rotate(360deg); } }
+</style>
+</head>
+<body>
+  <a class="back" href="index.html">← კალენდარში</a>
+  <h1>💐 შენი თაიგული</h1>
+
+  <svg id="art" viewBox="0 0 400 500" aria-label="ხატვადი თაიგული"></svg>
+
+  <p class="msg">ეს თაიგული მხოლოდ შენთვის არის.<br>
+    ყოველი ყვავილი <b>ერთი მიზეზია</b>, რატომ მიყვარხარ,<br>და მიზეზები არასდროს მთავრდება. 💖</p>
+  <button id="replay">🔁 ხელახლა დახატე</button>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("art");
+const el = (tag, attrs = {}, parent = svg) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  parent.appendChild(e); return e;
+};
+
+const BASE = { x: 200, y: 400 };
+// ყვავილები: x, y, ტიპი, ფერი, დაგვიანება
+const FLOWERS = [
+  { x: 200, y: 120, type: "rose",   c: "#e63950", d: 1.6 },
+  { x: 125, y: 175, type: "tulip",  c: "#ff7aa8", d: 2.0 },
+  { x: 278, y: 170, type: "sun",    c: "#ffc933", d: 2.4 },
+  { x: 82,  y: 255, type: "daisy",  c: "#ffffff", d: 2.8 },
+  { x: 320, y: 255, type: "petal",  c: "#b57bff", d: 3.2 },
+  { x: 165, y: 235, type: "rose",   c: "#ff8fb3", d: 3.6 },
+  { x: 240, y: 240, type: "tulip",  c: "#ff5a4f", d: 4.0 }
+];
+
+function defs() {
+  const d = el("defs");
+  const g = el("linearGradient", { id: "paper", x1: 0, y1: 0, x2: 1, y2: 1 }, d);
+  el("stop", { offset: 0, "stop-color": "#ffb3c7" }, g);
+  el("stop", { offset: 1, "stop-color": "#ff6b8b" }, g);
+}
+
+function quad(t, p0, p1, p2) {
+  const u = 1 - t;
+  return { x: u*u*p0.x + 2*u*t*p1.x + t*t*p2.x, y: u*u*p0.y + 2*u*t*p1.y + t*t*p2.y };
+}
+
+function petals(g, n, dist, rx, ry, color, centerColor, cr) {
+  for (let i = 0; i < n; i++) {
+    const a = (360 / n) * i;
+    el("ellipse", { cx: 0, cy: -dist, rx, ry, fill: color, stroke: "rgba(0,0,0,.12)", "stroke-width": 1,
+      transform: `rotate(${a})` }, g);
+  }
+  el("circle", { r: cr, fill: centerColor }, g);
+}
+
+function drawFlower(f) {
+  const g = el("g", { transform: `translate(${f.x} ${f.y})` });
+  const inner = el("g", { class: "bloom", style: `animation-delay:${f.d + 0.8}s` }, g);
+  if (f.type === "rose") {
+    [26, 20, 14, 8].forEach((r, i) =>
+      el("circle", { r, fill: f.c, stroke: "rgba(0,0,0,.25)", "stroke-width": 1.5,
+        transform: `translate(${i % 2 ? 2 : -2} ${i % 2 ? -1 : 1})`, opacity: 1 - i * 0.08 }, inner));
+    el("path", { d: "M-8 0 q8 -10 16 0", fill: "none", stroke: "rgba(0,0,0,.3)", "stroke-width": 1.5 }, inner);
+  } else if (f.type === "tulip") {
+    el("path", { d: "M-20 -2 Q-22 -34 -6 -40 Q0 -22 0 -2 Z", fill: f.c, stroke: "rgba(0,0,0,.15)" }, inner);
+    el("path", { d: "M20 -2 Q22 -34 6 -40 Q0 -22 0 -2 Z", fill: f.c, stroke: "rgba(0,0,0,.15)" }, inner);
+    el("path", { d: "M-14 0 Q0 -50 14 0 Q0 12 -14 0 Z", fill: f.c, stroke: "rgba(0,0,0,.2)", filter: "" }, inner);
+  } else if (f.type === "sun") {
+    petals(inner, 14, 24, 7, 16, f.c, "#7a4a1f", 15);
+  } else if (f.type === "daisy") {
+    petals(inner, 10, 20, 7, 14, f.c, "#ffc933", 9);
+  } else {
+    petals(inner, 6, 15, 12, 17, f.c, "#fff2a8", 7);
+  }
+}
+
+function build() {
+  svg.innerHTML = "";
+  defs();
+  const stems = el("g"), leaves = el("g"), flowers = el("g");
+
+  FLOWERS.forEach((f, i) => {
+    const bend = (f.x - BASE.x) * 0.15;
+    const p0 = BASE, p1 = { x: (BASE.x + f.x) / 2 + bend, y: (BASE.y + f.y) / 2 + 40 }, p2 = { x: f.x, y: f.y };
+    el("path", { class: "stem", pathLength: 1,
+      d: `M${p0.x} ${p0.y} Q${p1.x} ${p1.y} ${p2.x} ${p2.y}`,
+      style: `animation-delay:${f.d - 1.3}s` }, stems);
+
+    // ფოთოლი ღეროზე
+    const pt = quad(0.55, p0, p1, p2), side = i % 2 ? 1 : -1;
+    const rot = side * 40;
+    el("ellipse", { class: "leaf", cx: pt.x + side * 14, cy: pt.y, rx: 18, ry: 7,
+      style: `--r:${rot}deg; transform:rotate(${rot}deg); animation-delay:${f.d + 0.2}s` }, leaves);
+  });
+
+  FLOWERS.forEach(f => {
+    const holder = el("g", {}, flowers);
+    const prev = svg; // drawFlower appends to svg; move into holder
+    drawFlower(f);
+    holder.appendChild(svg.lastChild);
+  });
+
+  // შესაფუთი ქაღალდი და ლენტი
+  const wrap = el("g", { class: "wrap" });
+  el("path", { d: "M100 318 Q200 350 300 318 L218 482 Q200 492 182 482 Z", fill: "url(#paper)", stroke: "rgba(0,0,0,.2)", "stroke-width": 2 }, wrap);
+  el("path", { d: "M150 330 L196 480", stroke: "rgba(255,255,255,.35)", "stroke-width": 3, fill: "none" }, wrap);
+  el("path", { d: "M250 330 L204 480", stroke: "rgba(255,255,255,.35)", "stroke-width": 3, fill: "none" }, wrap);
+  el("path", { d: "M200 352 Q160 320 168 352 Q176 372 200 356 Z", fill: "#ffd98a", stroke: "rgba(0,0,0,.2)" }, wrap);
+  el("path", { d: "M200 352 Q240 320 232 352 Q224 372 200 356 Z", fill: "#ffd98a", stroke: "rgba(0,0,0,.2)" }, wrap);
+  el("circle", { cx: 200, cy: 355, r: 8, fill: "#f3b94d", stroke: "rgba(0,0,0,.2)" }, wrap);
+  el("text", { x: 200, y: 425, "text-anchor": "middle", "font-size": 28 }, wrap).textContent = "💖";
+}
+
+function petalsRain() {
+  const em = ["🌸", "🌷", "🌹", "💖", "🌼"];
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement("div");
+    p.className = "float";
+    p.textContent = em[i % em.length];
+    p.style.left = Math.random() * 100 + "vw";
+    p.style.animationDuration = 5 + Math.random() * 5 + "s";
+    p.style.animationDelay = 6 + Math.random() * 4 + "s";
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 17000);
+  }
+}
+
+function run() { build(); petalsRain(); }
+document.getElementById("replay").onclick = () => {
+  const m = document.querySelector(".msg"), b = document.getElementById("replay");
+  [m, b].forEach(n => { n.style.animation = "none"; void n.offsetWidth; n.style.animation = ""; });
+  run();
+};
+run();
+</script>
+</body>
+</html>

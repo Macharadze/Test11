@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Whole New World</title>
+<style>
+  :root { --gold:#ffd98a; --text:#fff6ee; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; color:var(--text); text-align:center; overflow-x:hidden;
+    font-family:"Segoe UI","Noto Sans Georgian",system-ui,sans-serif;
+    background:linear-gradient(#0d0b3a,#3a2379 55%,#c4577a 100%) fixed;
+    display:flex; flex-direction:column; align-items:center; padding:16px; }
+  .back { align-self:flex-start; color:var(--gold); text-decoration:none; padding:8px 4px; position:relative; z-index:3; }
+  h1 { margin:4px 0 0; color:var(--gold); font-size:clamp(1.5rem,5vw,2.3rem); position:relative; z-index:3;
+    text-shadow:0 0 18px rgba(255,217,138,.6); }
+  .sub { margin:0 0 4px; opacity:.85; position:relative; z-index:3; }
+  svg { width:min(460px,96vw); height:auto; position:relative; z-index:2; }
+
+  .star { position:fixed; width:3px; height:3px; border-radius:50%; background:#fff; animation:tw 3s infinite ease-in-out; z-index:0; }
+  .ride { animation:bob 3.5s ease-in-out infinite; transform-origin:50% 60%; }
+  .pop { opacity:0; animation:pop .7s cubic-bezier(.2,1.4,.4,1) forwards; animation-delay:var(--d,0s);
+    transform-box:fill-box; transform-origin:center bottom; }
+  .slide { opacity:0; animation:slide 1.2s ease-out forwards; }
+  .heart { fill:#ff6b8b; transform-box:fill-box; transform-origin:center; opacity:0; animation:heart 3s var(--d,0s) infinite; }
+  .wave { animation:wave 3s ease-in-out infinite; transform-box:fill-box; transform-origin:left center; }
+
+  .coupon { position:relative; z-index:3; margin:10px 0 30px; max-width:420px; padding:16px 20px; line-height:1.6;
+    background:rgba(255,255,255,.1); border:2px dashed var(--gold); border-radius:16px; backdrop-filter:blur(4px); }
+  .coupon b { color:var(--gold); }
+  .q { font-style:italic; color:var(--gold); margin-top:6px; }
+
+  @keyframes bob { 0%,100% { transform:translateY(0) rotate(-1.5deg); } 50% { transform:translateY(-12px) rotate(1.5deg); } }
+  @keyframes pop { from { opacity:0; transform:scale(.4) translateY(20px); } to { opacity:1; transform:scale(1) translateY(0); } }
+  @keyframes slide { from { opacity:0; transform:translateX(-120px); } to { opacity:1; transform:translateX(0); } }
+  @keyframes heart { 0% { opacity:0; transform:translateY(0) scale(.4); } 30% { opacity:1; } 100% { opacity:0; transform:translateY(-60px) scale(1.2); } }
+  @keyframes tw { 0%,100% { opacity:.2; transform:scale(.8); } 50% { opacity:1; transform:scale(1.5); } }
+  @keyframes wave { 0%,100% { transform:rotate(-4deg); } 50% { transform:rotate(6deg); } }
+</style>
+</head>
+<body>
+  <a class="back" href="index.html">← კალენდარში</a>
+  <h1>🧞 A Whole New World</h1>
+  <p class="sub">Aladdin &amp; Jasmine</p>
+
+  <svg viewBox="0 0 460 420" aria-label="ალადინი და ჟასმინი ჯადოსნურ ხალიჩაზე">
+    <!-- მთვარე -->
+    <circle cx="370" cy="70" r="38" fill="#fff3c4"/>
+    <circle cx="384" cy="62" r="34" fill="#2a1d66"/>
+
+    <!-- აგრაბას სილუეტი -->
+    <g fill="#1a0f44" opacity=".92">
+      <rect x="0" y="360" width="460" height="60"/>
+      <path d="M20 360 V320 Q40 290 60 320 V360 Z"/>
+      <rect x="38" y="285" width="4" height="12"/>
+      <path d="M80 360 V300 H110 V360 Z M78 300 Q95 268 112 300 Z"/>
+      <path d="M135 360 V330 H165 V360 Z M133 330 Q150 305 167 330 Z"/>
+      <rect x="320" y="310" width="16" height="50"/>
+      <path d="M316 310 L328 280 L340 310 Z"/>
+      <path d="M350 360 V315 Q380 270 410 315 V360 Z"/>
+      <rect x="378" y="262" width="4" height="14"/>
+      <path d="M420 360 V335 Q432 315 444 335 V360 Z"/>
+    </g>
+    <g fill="#ffd98a" opacity=".8">
+      <rect x="92" y="318" width="5" height="8"/><rect x="368" y="325" width="5" height="9"/><rect x="390" y="325" width="5" height="9"/>
+    </g>
+
+    <g class="ride">
+      <!-- ხალიჩა -->
+      <g class="slide">
+        <path d="M45 295 Q230 262 415 295 L395 335 Q230 305 65 335 Z" fill="#b3263e" stroke="#ffd98a" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M70 301 Q230 273 390 301 L378 320 Q230 296 82 320 Z" fill="none" stroke="#ffd98a" stroke-width="2" stroke-dasharray="6 5"/>
+        <circle cx="230" cy="305" r="6" fill="#ffd98a"/>
+        <g stroke="#ffd98a" stroke-width="3" stroke-linecap="round">
+          <path d="M45 295 l-14 -2 M45 295 l-14 6 M45 295 l-12 14"/>
+          <path d="M415 295 l14 -2 M415 295 l14 6 M415 295 l12 14"/>
+        </g>
+      </g>
+
+      <!-- ჟასმინი -->
+      <g class="pop" style="--d:1.2s">
+        <ellipse cx="300" cy="226" rx="40" ry="54" fill="#0c0c10"/>
+        <path d="M335 250 Q372 285 352 322 Q344 298 322 282 Z" fill="#0c0c10"/>
+        <circle cx="344" cy="296" r="5" fill="#ffd98a"/>
+        <ellipse cx="298" cy="312" rx="46" ry="17" fill="#17a8a4"/>
+        <path d="M272 268 Q298 256 324 268 L320 305 L276 305 Z" fill="#17a8a4"/>
+        <rect x="278" y="282" width="40" height="10" fill="#d9976a"/>
+        <circle cx="298" cy="236" r="28" fill="#d9976a"/>
+        <path d="M272 224 Q298 196 324 224 Q298 214 272 224 Z" fill="#0c0c10"/>
+        <path d="M273 222 Q298 202 323 222" stroke="#17a8a4" stroke-width="5" fill="none"/>
+        <circle cx="298" cy="212" r="4.5" fill="#ff6b8b"/>
+        <circle cx="288" cy="237" r="2.8" fill="#201210"/><circle cx="308" cy="237" r="2.8" fill="#201210"/>
+        <circle cx="282" cy="246" r="4.5" fill="#ff9aa0" opacity=".7"/><circle cx="314" cy="246" r="4.5" fill="#ff9aa0" opacity=".7"/>
+        <path d="M290 249 Q298 256 306 249" stroke="#9a3b3b" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      </g>
+
+      <!-- ალადინი -->
+      <g class="pop" style="--d:1.6s">
+        <ellipse cx="170" cy="314" rx="46" ry="17" fill="#f4f0ea"/>
+        <path d="M144 272 Q170 260 196 272 L200 310 L140 310 Z" fill="#c9895f"/>
+        <path d="M144 272 Q150 262 158 264 L162 310 L140 310 Z M196 272 Q190 262 182 264 L178 310 L200 310 Z" fill="#b8263a"/>
+        <rect x="140" y="304" width="60" height="7" fill="#ffd98a"/>
+        <circle cx="170" cy="238" r="29" fill="#c9895f"/>
+        <path d="M141 232 Q146 202 172 204 Q198 202 199 232 Q190 216 170 218 Q150 216 141 232 Z" fill="#14100e"/>
+        <circle cx="160" cy="240" r="2.8" fill="#201210"/><circle cx="180" cy="240" r="2.8" fill="#201210"/>
+        <circle cx="152" cy="249" r="4.5" fill="#ff9aa0" opacity=".6"/><circle cx="188" cy="249" r="4.5" fill="#ff9aa0" opacity=".6"/>
+        <path d="M160 251 Q170 260 180 251" stroke="#7a2b2b" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      </g>
+
+      <!-- ხელჩაკიდებული ხელები -->
+      <g class="pop" style="--d:2.1s">
+        <path d="M196 284 Q222 300 236 292" stroke="#c9895f" stroke-width="10" stroke-linecap="round" fill="none"/>
+        <path d="M274 284 Q252 300 236 292" stroke="#d9976a" stroke-width="10" stroke-linecap="round" fill="none"/>
+        <circle cx="236" cy="293" r="8" fill="#d9976a"/>
+      </g>
+
+      <!-- გულები -->
+      <path class="heart" style="--d:2.6s" d="M232 262 c-6 -10 -18 -2 -10 8 l10 10 l10 -10 c8 -10 -4 -18 -10 -8z"/>
+      <path class="heart" style="--d:3.6s" d="M232 262 c-6 -10 -18 -2 -10 8 l10 10 l10 -10 c8 -10 -4 -18 -10 -8z"/>
+    </g>
+  </svg>
+
+  <div class="coupon">
+    🎟️ <b>კუპონი:</b> ერთი დისნეის საღამო.<br>
+    პოპკორნი, პლედი, შენი საყვარელი მულტფილმი და მე შენს გვერდით.
+    <div class="q">"A whole new world, a dazzling place I never knew."</div>
+  </div>
+
+<script>
+  for (let s = 0; s < 70; s++) {
+    const d = document.createElement("div");
+    d.className = "star";
+    d.style.left = Math.random() * 100 + "vw";
+    d.style.top = Math.random() * 70 + "vh";
+    d.style.animationDelay = Math.random() * 3 + "s";
+    document.body.appendChild(d);
+  }
+</script>
+</body>
+</html>
