@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roma</title>
+<style>
+  :root { --gold:#ffe3a3; --text:#fff6ee; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; color:var(--text); text-align:center; overflow-x:hidden;
+    font-family:"Segoe UI","Noto Sans Georgian",system-ui,sans-serif;
+    background:linear-gradient(#3a2a6a 0%,#c2506a 45%,#ff9a5a 80%,#ffd08a 100%) fixed;
+    display:flex; flex-direction:column; align-items:center; padding:16px; }
+  .back { align-self:flex-start; color:#fff; text-decoration:none; padding:8px 4px; }
+  h1 { margin:0; font-family:Georgia,"Times New Roman",serif; font-style:italic; font-size:clamp(2.2rem,9vw,3.6rem);
+    color:var(--gold); letter-spacing:.06em; text-shadow:0 2px 14px rgba(80,20,60,.6); }
+  svg { width:min(480px,98vw); height:auto; }
+
+  .out { fill:rgba(255,214,150,0); stroke:#fff1cf; stroke-width:2; stroke-linejoin:round; stroke-linecap:round;
+    stroke-dasharray:1; stroke-dashoffset:1; animation:draw 3s var(--d,0s) ease-out forwards, fill 1.2s calc(var(--d,0s) + 2.6s) forwards; }
+  .arch { fill:#5a2a3a; opacity:0; animation:fade .5s var(--d,0s) forwards; }
+  .sun { fill:#ffe9a8; filter:drop-shadow(0 0 30px #ffcf6b); animation:sink 12s ease-in-out infinite alternate; }
+  .bird { fill:none; stroke:#3a1a3a; stroke-width:2; stroke-linecap:round; animation:fly 14s linear infinite; }
+  .water { fill:#7ad0ff; opacity:.85; }
+  .ripple { fill:none; stroke:#fff; stroke-width:2; opacity:0; transform-box:fill-box; transform-origin:center; }
+  .ripple.go { animation:ripple 1.4s ease-out; }
+  .coin { opacity:0; }
+  .coin.go { animation:coinx 1.2s linear forwards; }
+  .coin.go circle { animation:coiny 1.2s ease-in-out forwards; }
+
+  .back-soon { font-size:1.5rem; margin:6px 0 2px; color:#fff; text-shadow:0 2px 10px rgba(80,20,60,.7); }
+  button { margin:10px 0 6px; background:rgba(255,255,255,.18); color:#fff; border:1px solid #fff; border-radius:999px;
+    padding:10px 20px; font:inherit; cursor:pointer; }
+  button:hover { background:rgba(255,255,255,.3); }
+  .wish { min-height:48px; max-width:380px; opacity:0; transition:opacity .8s; line-height:1.5; margin-bottom:28px; }
+  .wish.show { opacity:1; }
+
+  @keyframes draw { to { stroke-dashoffset:0; } }
+  @keyframes fill { to { fill:rgba(255,214,150,.38); } }
+  @keyframes fade { to { opacity:1; } }
+  @keyframes sink { from { transform:translateY(-6px); } to { transform:translateY(12px); } }
+  @keyframes fly { from { transform:translateX(-80px); } to { transform:translateX(520px); } }
+  @keyframes ripple { 0% { opacity:.9; transform:scale(.3); } 100% { opacity:0; transform:scale(2.2); } }
+  @keyframes coinx { 0% { opacity:1; transform:translateX(0); } 100% { opacity:1; transform:translateX(130px); } }
+  @keyframes coiny { 0% { transform:translateY(0); } 50% { transform:translateY(-110px); } 100% { transform:translateY(-12px); } }
+</style>
+</head>
+<body>
+  <a class="back" href="index.html">← კალენდარში</a>
+  <h1>Roma</h1>
+
+  <svg id="art" viewBox="0 0 400 330" aria-label="კოლიზეუმი მზის ჩასვლისას">
+    <circle class="sun" cx="300" cy="120" r="48"/>
+    <g id="birds">
+      <path class="bird" d="M20 70 q8 -10 16 0 q8 -10 16 0" style="animation-delay:0s"/>
+      <path class="bird" d="M60 100 q6 -8 12 0 q6 -8 12 0" style="animation-delay:-3s"/>
+      <path class="bird" d="M10 130 q6 -8 12 0 q6 -8 12 0" style="animation-delay:-7s"/>
+    </g>
+
+    <!-- კოლიზეუმი -->
+    <path class="out" pathLength="1" d="M30 270 V130 Q30 112 55 108 L215 100 L238 116 L262 128 L284 150 L310 160 L370 176 V270 Z"/>
+    <g id="arches"></g>
+
+    <!-- ბალახი / ხეები -->
+    <rect x="0" y="270" width="400" height="60" fill="#4a2a3a"/>
+    <g fill="#244a38">
+      <ellipse cx="14" cy="248" rx="9" ry="30"/><ellipse cx="388" cy="252" rx="8" ry="26"/>
+    </g>
+
+    <!-- შადრევანი -->
+    <ellipse cx="200" cy="304" rx="90" ry="14" fill="#c9b7a0"/>
+    <ellipse cx="200" cy="302" rx="80" ry="11" class="water"/>
+    <ellipse class="ripple" id="ripple" cx="215" cy="302" rx="22" ry="6"/>
+    <g class="coin" id="coin" transform="translate(80 310)"><circle r="7" fill="#ffd45a" stroke="#b8860b" stroke-width="2"/><text y="3" font-size="9" text-anchor="middle" fill="#8a5a00">€</text></g>
+  </svg>
+
+  <div class="back-soon">ჩვენნ რო მალეე დავბრუნდებით 🤍</div>
+  <button id="toss">🪙 მონეტა ჩავაგდოთ</button>
+  <div class="wish" id="wish"></div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const arches = document.getElementById("arches");
+// სამი იარუსი თაღებით
+const tiers = [
+  { y: 224, h: 40, n: 11, w: 20, x0: 38, d: 3.2 },
+  { y: 174, h: 36, n: 11, w: 20, x0: 38, d: 3.7 },
+  { y: 128, h: 34, n: 8,  w: 20, x0: 40, d: 4.2 }
+];
+tiers.forEach(t => {
+  for (let i = 0; i < t.n; i++) {
+    const x = t.x0 + i * ((330 - t.x0 + 30) / t.n);
+    // ზედა იარუსის ნგრეული მხარე
+    if (t.y === 128 && x > 215) continue;
+    if (t.y === 174 && x > 330) continue;
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("class", "arch");
+    p.setAttribute("d", `M${x} ${t.y + t.h} V${t.y + 14} A${t.w/2} 12 0 0 1 ${x + t.w} ${t.y + 14} V${t.y + t.h} Z`);
+    p.style.setProperty("--d", (t.d + i * 0.08) + "s");
+    arches.appendChild(p);
+  }
+});
+
+const coin = document.getElementById("coin"), ripple = document.getElementById("ripple");
+const wish = document.getElementById("wish");
+let busy = false;
+document.getElementById("toss").onclick = () => {
+  if (busy) return; busy = true;
+  coin.classList.remove("go"); ripple.classList.remove("go"); wish.classList.remove("show");
+  void coin.getBoundingClientRect();
+  coin.classList.add("go");
+  setTimeout(() => { ripple.classList.add("go"); }, 1150);
+  setTimeout(() => {
+    wish.textContent = "ერთი სროლა უკან დაბრუნება, ორი სროლა გათხოვებაა, სამიი სროლაა დაა დამაქციე ახლაა ფლანგეე ფულები ✨";
+    wish.classList.add("show");
+    busy = false;
+  }, 1500);
+};
+</script>
+</body>
+</html>

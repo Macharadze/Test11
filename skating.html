@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>სრიალი</title>
+<style>
+  :root { --gold:#ffd98a; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; color:#fff; text-align:center; overflow-x:hidden;
+    font-family:"Segoe UI","Noto Sans Georgian",system-ui,sans-serif;
+    background:linear-gradient(#7ac6ee,#d6efff 70%) fixed;
+    display:flex; flex-direction:column; align-items:center; padding:16px; }
+  .back { align-self:flex-start; color:#14416a; text-decoration:none; padding:8px 4px; font-weight:600; }
+  h1 { margin:2px 0; color:#fff; font-size:clamp(1.6rem,5vw,2.4rem); text-shadow:0 2px 10px rgba(20,70,120,.6); }
+  svg { width:min(560px,100%); height:auto; border-radius:18px; box-shadow:0 12px 40px rgba(20,70,120,.35); }
+  .msg { margin:14px 0 28px; font-size:1.3rem; color:#14416a; font-weight:600; }
+  .flake { fill:#fff; }
+  .scarf { animation:flap .35s ease-in-out infinite alternate; transform-box:fill-box; transform-origin:left center; }
+  .braid { animation:flap .4s ease-in-out infinite alternate; transform-box:fill-box; transform-origin:left top; }
+  @keyframes flap { from { transform:rotate(-10deg); } to { transform:rotate(10deg); } }
+</style>
+</head>
+<body>
+  <a class="back" href="index.html">← კალენდარში</a>
+  <h1>⛷️ სრიალი</h1>
+
+  <svg id="art" viewBox="0 0 480 320" aria-label="გოგო მთაში თხილამურებით ისრიალებს">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb4ea"/><stop offset="1" stop-color="#d8f0ff"/></linearGradient>
+    </defs>
+    <rect width="480" height="320" fill="url(#sky)"/>
+    <circle cx="410" cy="58" r="26" fill="#fff6c4"/>
+    <circle cx="410" cy="58" r="38" fill="#fff6c4" opacity=".3"/>
+    <!-- ღრუბლები -->
+    <g fill="#fff" opacity=".9" id="clouds">
+      <g transform="translate(60 50)"><ellipse rx="30" ry="10"/><ellipse cx="18" cy="-7" rx="18" ry="10"/><ellipse cx="-16" cy="-5" rx="16" ry="9"/></g>
+      <g transform="translate(260 30)"><ellipse rx="26" ry="8"/><ellipse cx="14" cy="-6" rx="15" ry="8"/></g>
+    </g>
+    <!-- შორეული მთები -->
+    <path d="M-10 200 L70 100 L110 150 L160 80 L230 170 L290 110 L350 180 L410 120 L490 200 V320 H-10 Z" fill="#b7d3ef"/>
+    <path d="M70 100 L52 124 L68 118 L80 126 L92 116 Z M160 80 L138 112 L156 104 L170 114 L184 102 Z M290 110 L272 134 L288 128 L300 136 L312 126 Z M410 120 L394 142 L408 136 L420 144 L432 134 Z" fill="#fff"/>
+    <!-- ახლო მთა -->
+    <path d="M-10 230 L90 160 L170 215 L250 150 L340 220 L430 160 L490 215 V320 H-10 Z" fill="#8fb6dc"/>
+    <path d="M90 160 L74 180 L90 176 L102 184 L112 172 Z M250 150 L232 172 L250 168 L262 176 L274 164 Z M430 160 L414 180 L430 176 L442 184 Z" fill="#fff"/>
+
+    <!-- ფერდობი -->
+    <path id="slope" d="M-40 175 Q200 215 520 300" fill="none"/>
+    <path d="M-40 175 Q200 215 520 300 V330 H-40 Z" fill="#fff"/>
+    <path d="M-40 188 Q200 228 520 312" fill="none" stroke="#cfe6f8" stroke-width="3"/>
+    <path d="M-40 215 Q200 255 520 340" fill="none" stroke="#e1f0fb" stroke-width="10" opacity=".6"/>
+
+    <!-- ნაძვები -->
+    <g id="trees"></g>
+
+    <polyline id="trail" fill="none" stroke="#bcd9f1" stroke-width="2.5" stroke-linecap="round"/>
+    <g id="spray"></g>
+
+    <!-- გოგო -->
+    <g id="girl">
+      <g transform="translate(0 -4)">
+        <!-- ჯოხები -->
+        <path d="M-2 -36 L-26 -2 M10 -34 L34 -3" stroke="#555" stroke-width="2.4" stroke-linecap="round"/>
+        <!-- თხილამურები -->
+        <path d="M-32 0 H34 q8 0 10 -6" stroke="#222" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M-32 -2 H34" stroke="#ff6b8b" stroke-width="2" stroke-linecap="round"/>
+        <rect x="-8" y="-9" width="14" height="8" rx="3" fill="#333"/>
+        <!-- ფეხები -->
+        <path d="M-3 -10 L-6 -24 M5 -10 L9 -24" stroke="#2b3a67" stroke-width="7" stroke-linecap="round"/>
+        <g transform="rotate(10 0 -26)">
+          <!-- თმა/ნაწნავი -->
+          <g class="braid"><path d="M-6 -56 q-16 4 -22 -4 q-6 -10 -16 -4" stroke="#7a4a2a" stroke-width="6" fill="none" stroke-linecap="round"/></g>
+          <!-- შარფი -->
+          <g class="scarf"><path d="M-6 -42 q-14 2 -24 -6 l-4 8 q16 10 30 4 z" fill="#ffd98a"/></g>
+          <!-- ტანი -->
+          <rect x="-11" y="-50" width="24" height="30" rx="9" fill="#e8344f"/>
+          <rect x="-11" y="-34" width="24" height="5" fill="#fff"/>
+          <!-- ხელები -->
+          <path d="M8 -42 q10 6 6 14" stroke="#e8344f" stroke-width="6" stroke-linecap="round" fill="none"/>
+          <!-- თავი -->
+          <circle cx="2" cy="-62" r="11" fill="#f0bd98"/>
+          <circle cx="6" cy="-62" r="1.8" fill="#2a1a12"/>
+          <path d="M3 -57 q3 3 6 0" stroke="#a63a4a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          <circle cx="9" cy="-59" r="2.4" fill="#ff9aa0" opacity=".7"/>
+          <!-- ქუდი -->
+          <path d="M-9 -66 Q2 -82 14 -66 Z" fill="#ff6b8b"/>
+          <rect x="-10" y="-68" width="25" height="5" rx="2" fill="#fff"/>
+          <circle cx="2" cy="-82" r="4.5" fill="#fff"/>
+        </g>
+      </g>
+    </g>
+
+    <g id="snow"></g>
+  </svg>
+
+  <div class="msg">მაეე ჩვენცც როო ვისრიალებთ (მე ბევრად უკეთ)! ⛷️❄️</div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const E = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+const slope = document.getElementById("slope"), girl = document.getElementById("girl");
+const spray = document.getElementById("spray"), trailEl = document.getElementById("trail");
+const L = slope.getTotalLength();
+
+// ნაძვები ფერდობის გასწვრივ
+const trees = document.getElementById("trees");
+[[.2, 38], [.34, 52], [.5, 40], [.66, 56], [.82, 44], [.93, 50]].forEach(([f, s]) => {
+  const p = slope.getPointAtLength(L * f);
+  const g = E("g", { transform: `translate(${p.x} ${p.y + 42 * (s / 50)}) scale(${s / 50})` }, trees);
+  E("rect", { x: -3, y: -4, width: 6, height: 12, fill: "#6a4a2a" }, g);
+  E("path", { d: "M0 -50 L-16 -26 H-8 L-20 -6 H20 L8 -26 H16 Z", fill: "#2f7a5a" }, g);
+  E("path", { d: "M0 -50 L-6 -38 H6 Z", fill: "#fff" }, g);
+});
+
+// თოვლი
+const snow = document.getElementById("snow");
+const flakes = [];
+for (let i = 0; i < 50; i++) flakes.push({ el: E("circle", { r: 1 + Math.random() * 1.8, class: "flake", opacity: .85 }, snow), x: Math.random() * 480, y: Math.random() * 320, v: .4 + Math.random() * .9, d: Math.random() * 6 });
+
+// ღრუბლები
+const clouds = [...document.getElementById("clouds").children];
+const cbase = clouds.map(c => c.getAttribute("transform"));
+
+let dist = 0, pts = [], parts = [], tm = 0;
+function frame() {
+  tm += 1;
+  dist += 2.4;
+  if (dist > L + 60) { dist = -60; pts = []; }
+  const d = Math.max(0, Math.min(L, dist));
+  const p = slope.getPointAtLength(d), q = slope.getPointAtLength(Math.min(L, d + 1));
+  const ang = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI;
+  const dx = dist < 0 ? dist : dist > L ? dist - L : 0;
+  girl.setAttribute("transform", `translate(${p.x + dx * Math.cos(ang * Math.PI / 180)} ${p.y + dx * Math.sin(ang * Math.PI / 180)}) rotate(${ang})`);
+  if (dist >= 0 && dist <= L) {
+    pts.push(`${p.x.toFixed(1)},${(p.y + 1).toFixed(1)}`);
+    if (pts.length > 60) pts.shift();
+    for (let i = 0; i < 2; i++) parts.push({ x: p.x - 20, y: p.y - 2, vx: -1 - Math.random() * 1.6, vy: -Math.random() * 1.8, life: 24 + Math.random() * 12, r: 1.5 + Math.random() * 2, el: E("circle", { fill: "#fff", opacity: .9 }, spray) });
+  } else pts = [];
+  trailEl.setAttribute("points", pts.join(" "));
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const s = parts[i]; s.x += s.vx; s.y += s.vy; s.vy += .12; s.life--;
+    if (s.life <= 0) { s.el.remove(); parts.splice(i, 1); continue; }
+    s.el.setAttribute("cx", s.x); s.el.setAttribute("cy", s.y); s.el.setAttribute("r", s.r); s.el.setAttribute("opacity", Math.min(1, s.life / 20));
+  }
+  flakes.forEach(f => { f.y += f.v; f.x += Math.sin((tm + f.d * 60) / 40) * .4; if (f.y > 320) { f.y = -4; f.x = Math.random() * 480; } f.el.setAttribute("cx", f.x); f.el.setAttribute("cy", f.y); });
+  clouds.forEach((c, i) => { const m = /translate\(([\d.]+) ([\d.]+)\)/.exec(cbase[i]); c.setAttribute("transform", `translate(${(+m[1] + tm * (.1 + i * .05)) % 540 - 30} ${m[2]})`); });
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body>
+</html>

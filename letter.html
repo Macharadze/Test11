@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>წერილი</title>
+<style>
+  :root { --gold:#ffd98a; --text:#fff6ee; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; color:var(--text); text-align:center; overflow-x:hidden;
+    font-family:"Segoe UI","Noto Sans Georgian",system-ui,sans-serif;
+    background:radial-gradient(ellipse at top,#5a2a58,#1a0f2e 75%) fixed;
+    display:flex; flex-direction:column; align-items:center; padding:16px; }
+  .back { align-self:flex-start; color:var(--gold); text-decoration:none; padding:8px 4px; }
+  h1 { margin:4px 0 0; color:var(--gold); font-size:clamp(1.5rem,5vw,2.2rem); }
+  .stage { position:relative; width:min(360px,92vw); margin-top:30px; }
+
+  .env { position:relative; width:100%; aspect-ratio:3/2; cursor:pointer; transition:transform .8s, opacity .8s; }
+  .env .body { position:absolute; inset:0; background:#e9c9a0; border-radius:8px; box-shadow:0 14px 40px rgba(0,0,0,.5); }
+  .env .body::before { content:""; position:absolute; inset:0; border-radius:8px;
+    background:linear-gradient(135deg,transparent 49.5%,#d5b184 50%) left/50% 100% no-repeat,
+               linear-gradient(225deg,transparent 49.5%,#d5b184 50%) right/50% 100% no-repeat; }
+  .env .flap { position:absolute; top:0; left:0; width:100%; height:55%; background:#d9b98a; border-radius:8px 8px 0 0;
+    clip-path:polygon(0 0,100% 0,50% 100%); transform-origin:top; transition:transform .8s; z-index:2; }
+  .seal { position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); width:54px; height:54px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#ff6b7d,#b3122e); color:#fff; font-size:26px; display:flex; align-items:center; justify-content:center;
+    z-index:3; box-shadow:0 3px 10px rgba(0,0,0,.5); animation:beat 1.2s infinite; }
+  .env.open .flap { transform:rotateX(180deg); z-index:0; }
+  .env.open .seal { display:none; }
+  .env.gone { transform:translateY(90px) scale(.7); opacity:0; pointer-events:none; }
+
+  .hint { margin-top:14px; color:var(--gold); animation:blink 1.4s infinite; }
+
+  .paper { position:absolute; left:50%; top:0; width:min(420px,94vw); transform:translateX(-50%) translateY(40px) scale(.7);
+    background:#fbf1de; color:#3a2a22; border-radius:6px; padding:26px 24px; text-align:left; opacity:0; pointer-events:none;
+    box-shadow:0 16px 50px rgba(0,0,0,.6); transition:all .9s cubic-bezier(.2,1.2,.4,1);
+    background-image:repeating-linear-gradient(transparent 0,transparent 29px,rgba(170,120,90,.25) 30px); }
+  .paper.show { opacity:1; transform:translateX(-50%) translateY(0) scale(1); pointer-events:auto; position:relative; left:auto; margin:0 auto; transform:none; }
+  .paper p { margin:0; white-space:pre-wrap; line-height:30px; font-size:1.05rem; min-height:60px; }
+  .paper .sign { margin-top:14px; text-align:right; font-style:italic; opacity:0; transition:opacity 1s; }
+  .paper .sign.show { opacity:1; }
+  .cursor { display:inline-block; width:2px; height:1.1em; background:#3a2a22; vertical-align:text-bottom; animation:blink .8s infinite; }
+  .heart { position:fixed; bottom:-30px; animation:rise linear forwards; pointer-events:none; z-index:5; }
+  .skip { margin:10px 0 28px; color:var(--gold); opacity:.7; font-size:.9rem; }
+
+  @keyframes beat { 50% { transform:translate(-50%,-50%) scale(1.14); } }
+  @keyframes blink { 50% { opacity:.3; } }
+  @keyframes rise { to { transform:translateY(-110vh) rotate(25deg); opacity:0; } }
+</style>
+</head>
+<body>
+  <a class="back" href="index.html">← კალენდარში</a>
+  <h1>💌 წერილი შენთვის</h1>
+
+  <div class="stage" id="stage">
+    <div class="env" id="env"><div class="body"></div><div class="flap"></div><div class="seal">❤</div></div>
+    <div class="hint" id="hint">დააჭირე კონვერტს ✉️</div>
+    <div class="paper" id="paper">
+      <p id="txt"></p><span class="cursor" id="cur"></span>
+      <div class="sign" id="sign"></div>
+    </div>
+    <div class="skip" id="skip" style="display:none">დააჭირე ფურცელს, თუ სწრაფად გინდა წაკითხვა</div>
+  </div>
+
+<script src="gifts.js"></script>
+<script>
+  // ეს ტექსტი შეგიძლია თავისუფლად შეცვალო:
+  const LETTER =
+`${CONFIG.name},
+
+ყველაზე პაწაწოოოს.
+
+შენთან ერთად დღეები სხვანაირად გადის: უფრო სწრაფად, უფრო თბილად და ბევრად უფრო სასაცილოდ.
+
+მადლობა, რომ ასეთი ხარ: მოუსვენარი, ჯიუტი და ამავდროულად ყველაზე კეთილი ადამიანი, ვისაც ვიცნობ.
+
+წინ ახალი წელია, ახალი გზები (და ევროტურიც!), და მე ყველაფერს შენთან ერთად მინდა ვნახო.
+
+ერთადერთს გპირდები: ყოველთვის შენს გვერდით ვიქნები.`;
+
+  const env = document.getElementById("env"), paper = document.getElementById("paper");
+  const txt = document.getElementById("txt"), cur = document.getElementById("cur");
+  const sign = document.getElementById("sign"), hint = document.getElementById("hint"), skip = document.getElementById("skip");
+  let started = false, i = 0, timer;
+
+  env.onclick = () => {
+    if (started) return; started = true;
+    hint.style.display = "none";
+    env.classList.add("open");
+    setTimeout(() => env.classList.add("gone"), 900);
+    setTimeout(() => { env.style.display = "none"; paper.classList.add("show"); skip.style.display = "block"; type(); }, 1700);
+  };
+  function type() {
+    timer = setInterval(() => {
+      txt.textContent += LETTER[i++];
+      if (i >= LETTER.length) finish();
+    }, 45);
+  }
+  function finish() {
+    clearInterval(timer); txt.textContent = LETTER; cur.style.display = "none";
+    sign.textContent = CONFIG.signature; sign.classList.add("show"); skip.style.display = "none";
+    for (let k = 0; k < 18; k++) {
+      const h = document.createElement("div"); h.className = "heart"; h.textContent = ["💖", "💗", "💕"][k % 3];
+      h.style.left = Math.random() * 100 + "vw"; h.style.fontSize = 18 + Math.random() * 16 + "px";
+      h.style.animationDuration = 4 + Math.random() * 4 + "s"; h.style.animationDelay = Math.random() * 2 + "s";
+      document.body.appendChild(h); setTimeout(() => h.remove(), 10000);
+    }
+  }
+  paper.onclick = () => { if (i < LETTER.length) { i = LETTER.length; finish(); } };
+</script>
+</body>
+</html>

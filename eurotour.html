@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ევროტური</title>
+<style>
+  :root { --gold:#ffd98a; --text:#fff6ee; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; color:var(--text); text-align:center; overflow-x:hidden;
+    font-family:"Segoe UI","Noto Sans Georgian",system-ui,sans-serif;
+    background:radial-gradient(ellipse at 50% 20%,#27386b,#0f1330 75%) fixed;
+    display:flex; flex-direction:column; align-items:center; padding:16px; }
+  .back { align-self:flex-start; color:var(--gold); text-decoration:none; padding:8px 4px; }
+  h1 { margin:4px 0 0; color:var(--gold); font-size:clamp(1.6rem,5vw,2.4rem); text-shadow:0 0 18px rgba(255,217,138,.5); }
+  .sub { margin:2px 0 6px; opacity:.9; }
+  svg { width:min(440px,96vw); height:auto; }
+
+  .grid line { stroke:rgba(255,255,255,.07); stroke-width:1; }
+  .land { fill:rgba(255,255,255,.05); stroke:rgba(255,255,255,.12); stroke-dasharray:4 5; }
+  .base { fill:none; stroke:rgba(255,217,138,.25); stroke-width:3; stroke-dasharray:3 7; stroke-linecap:round; }
+  .prog { fill:none; stroke:var(--gold); stroke-width:4; stroke-linecap:round; stroke-dasharray:1; stroke-dashoffset:1;
+    animation:draw 9s .3s linear forwards; filter:drop-shadow(0 0 5px rgba(255,217,138,.8)); }
+  .city { opacity:0; transform-box:fill-box; transform-origin:center; animation:cpop .6s cubic-bezier(.2,1.5,.4,1) forwards; animation-delay:var(--d); }
+  .city text.n { fill:#fff; font-size:13px; font-weight:700; }
+  .city circle { fill:#ff6b8b; stroke:#fff; stroke-width:2.5; }
+  .city .em { font-size:20px; }
+  .train { font-size:22px; }
+
+  .stops { list-style:none; padding:0; margin:6px 0 10px; display:flex; flex-wrap:wrap; justify-content:center; gap:8px; max-width:460px; }
+  .stops li { opacity:0; animation:fade .6s forwards; animation-delay:var(--d); background:rgba(255,255,255,.1);
+    border:1px solid rgba(255,217,138,.5); border-radius:999px; padding:6px 14px; font-size:.95rem; }
+  .stops b { color:var(--gold); }
+  .foot { max-width:420px; line-height:1.6; opacity:0; animation:fade 1s 9.4s forwards; margin:6px 0 10px; }
+  button { margin:6px 0 28px; background:rgba(255,255,255,.1); color:var(--text); border:1px solid var(--gold);
+    border-radius:999px; padding:10px 20px; font:inherit; cursor:pointer; }
+  button:hover { background:rgba(255,217,138,.2); }
+
+  @keyframes draw { to { stroke-dashoffset:0; } }
+  @keyframes cpop { from { opacity:0; transform:scale(.2); } to { opacity:1; transform:scale(1); } }
+  @keyframes fade { to { opacity:1; } }
+</style>
+</head>
+<body>
+  <a class="back" href="index.html">← კალენდარში</a>
+  <h1>🚂 ევროტური!</h1>
+  <p class="sub">ჩვენ როო ევროტურში მივდივართ</p>
+
+  <svg viewBox="0 0 400 430" aria-label="ევროტურის მარშრუტი">
+    <g class="grid">
+      <line x1="0" y1="100" x2="400" y2="100"/><line x1="0" y1="200" x2="400" y2="200"/>
+      <line x1="0" y1="300" x2="400" y2="300"/><line x1="0" y1="400" x2="400" y2="400"/>
+      <line x1="100" y1="0" x2="100" y2="430"/><line x1="200" y1="0" x2="200" y2="430"/><line x1="300" y1="0" x2="300" y2="430"/>
+    </g>
+    <path class="land" d="M10 30 Q120 5 230 40 Q330 60 390 120 Q380 230 395 330 Q340 420 220 415 Q110 425 20 380 Q0 200 10 30 Z"/>
+    <text x="372" y="28" fill="#ffd98a" font-size="12" text-anchor="middle">N</text>
+    <path d="M372 34 l-5 12 h10 z" fill="#ffd98a"/>
+
+    <path id="route" class="base" d="M310 374 L257 367 Q238 310 274 254 Q215 185 117 152 Q70 110 68 40"/>
+    <path class="prog" pathLength="1" d="M310 374 L257 367 Q238 310 274 254 Q215 185 117 152 Q70 110 68 40"/>
+
+    <g class="city" style="--d:.3s"><circle cx="310" cy="374" r="7"/><text class="em" x="310" y="400" text-anchor="middle">🏰</text><text class="n" x="338" y="378" text-anchor="start" transform="translate(-30 0)">ბრატისლავა</text></g>
+    <g class="city" style="--d:1.25s"><circle cx="257" cy="367" r="7"/><text class="em" x="257" y="348" text-anchor="middle">🎻</text><text class="n" x="244" y="372" text-anchor="end">ვენა</text></g>
+    <g class="city" style="--d:3.45s"><circle cx="274" cy="254" r="7"/><text class="em" x="300" y="238" text-anchor="middle">🌆</text><text class="n" x="288" y="262" text-anchor="start">ბრნო</text></g>
+    <g class="city" style="--d:7s"><circle cx="117" cy="152" r="7"/><text class="em" x="150" y="140" text-anchor="middle">🌉</text><text class="n" x="132" y="170" text-anchor="start">პრაღა</text></g>
+    <g class="city" style="--d:9.3s"><circle cx="68" cy="40" r="7"/><text class="em" x="40" y="26" text-anchor="middle">⛪</text><text class="n" x="82" y="44" text-anchor="start">დრეზდენი</text></g>
+
+    <text class="train" text-anchor="middle" dy="7">🚂
+      <animateMotion dur="9s" begin="0.3s" fill="freeze" calcMode="linear"><mpath href="#route"/></animateMotion>
+    </text>
+  </svg>
+
+  <ul class="stops">
+    <li style="--d:.3s">1 · <b>ბრატისლავა</b></li>
+    <li style="--d:1.25s">2 · <b>ვენა</b></li>
+    <li style="--d:3.45s">3 · <b>ბრნო</b></li>
+    <li style="--d:7s">4 · <b>პრაღა</b></li>
+    <li style="--d:9.3s">5 · <b>დრეზდენი</b></li>
+  </ul>
+  <p class="foot">ხუთი ქალაქი, ერთი მატარებელი და ჩვენ.აბააა მზად ხარ? ✨</p>
+  <button onclick="location.reload()">🔁 ხელახლა</button>
+</body>
+</html>

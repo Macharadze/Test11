@@ -29,7 +29,18 @@ const GIFTS = {
 
   11: { emoji: "🧞", title: "A Whole New World", page: "aladdin.html" },
 
-  12: { emoji: "🌷", title: "ყვავილების ენა",
-        text: "🌹 ვარდი: სიყვარული\n🌷 ტიტა: სრულყოფილი სიყვარული\n🌻 მზესუმზირა: ერთგულება\n🌸 ალუბლის ყვავილი: სიახლე და იმედი\n\nმააგრამ მთავარიი ყვავილი შენ ხარ (ბატოო)." }
+  12: { emoji: "🚂", title: "ევროტური", page: "eurotour.html" },
+
+  13: { emoji: "⛸️", title: "სრიალი", page: "skating.html" },
+
+  14: { emoji: "📞", title: "Better Call Saul", page: "saul.html" },
+
+  15: { emoji: "🏛️", title: "Roma", page: "rome.html" },
+
+  16: { emoji: "🎆", title: "ახალი წელი", page: "newyear.html" },
+
+  17: { emoji: "🐴", title: "ტროა", page: "troy.html" },
+
+  18: { emoji: "💌", title: "წერილი", page: "letter.html" }
 
 };
