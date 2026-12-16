@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ჩვენი ბაღი</title>
+<style>
+  :root { --gold:#ffd98a; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; color:#fff; text-align:center; overflow-x:hidden;
+    font-family:"Segoe UI","Noto Sans Georgian",system-ui,sans-serif;
+    background:linear-gradient(#7ac6ee 0%,#d6f0ff 40%,#bfe8a8 40.1%,#6fb35a 100%) fixed;
+    display:flex; flex-direction:column; align-items:center; padding:16px; }
+  .back { align-self:flex-start; color:#14416a; text-decoration:none; padding:8px 4px; font-weight:600; }
+  h1 { margin:2px 0; font-size:clamp(1.6rem,5vw,2.4rem); color:#fff; text-shadow:0 2px 10px rgba(20,70,120,.6); }
+  .sub { margin:0 0 10px; color:#14416a; font-weight:600; }
+  .sun { position:fixed; top:14px; right:20px; font-size:46px; animation:spin 30s linear infinite; }
+  .garden { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; width:min(460px,96vw); margin-top:10px; }
+  .plot { position:relative; aspect-ratio:1; border-radius:16px; background:radial-gradient(#8a5a3a,#5a3820); cursor:pointer;
+    border:2px solid rgba(0,0,0,.25); overflow:visible; transition:transform .2s; }
+  .plot:hover { transform:scale(1.04); }
+  .plot .seed { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:20px; opacity:.7; }
+  .stem { position:absolute; left:50%; bottom:12%; width:5px; height:0; background:#3a8a3a; border-radius:3px; transform:translateX(-50%); transition:height .9s ease-out; }
+  .bloom { position:absolute; left:50%; bottom:12%; font-size:38px; transform:translate(-50%,0) scale(0); transform-origin:center bottom; transition:transform .8s cubic-bezier(.2,1.6,.4,1) .8s; }
+  .plot.grown .stem { height:48%; }
+  .plot.grown .bloom { transform:translate(-50%,-48%) scale(1); animation:sway 3s 1.8s ease-in-out infinite; }
+  .plot.grown .seed { display:none; }
+  .word { position:absolute; left:0; right:0; bottom:-22px; font-size:.78rem; color:#fff; text-shadow:0 1px 4px #000; opacity:0; transition:opacity .6s 1.4s; }
+  .plot.grown .word { opacity:1; }
+  .count { margin:34px 0 6px; font-weight:700; color:#14416a; }
+  .final { max-width:420px; min-height:0; opacity:0; transform:scale(.8); transition:all .8s cubic-bezier(.2,1.4,.4,1);
+    background:rgba(255,255,255,.88); color:#7a2a4a; border-radius:18px; padding:0 20px; height:0; overflow:hidden; line-height:1.6; font-size:1.15rem; }
+  .final.show { opacity:1; transform:scale(1); height:auto; padding:16px 20px; margin-bottom:28px; }
+  .yard { position:relative; width:min(460px,96vw); height:0; overflow:hidden; border-radius:16px; transition:height .8s ease; }
+  .yard.show { height:130px; margin:0 0 28px; background:linear-gradient(#9bd872,#5aa44a); border:3px solid #8a5a2a; }
+  .yard::before { content:""; position:absolute; top:0; left:0; right:0; height:24px; background:repeating-linear-gradient(90deg,#c58a4a 0 10px,transparent 10px 18px); border-bottom:4px solid #a56a30; }
+  .chick { position:absolute; line-height:1; font-size:30px; cursor:pointer; animation:cpop .5s cubic-bezier(.2,1.6,.4,1); user-select:none; }
+  .chick span { display:inline-block; }
+  .chick.peck span { animation:peck .5s 2; }
+  .cluck { position:absolute; left:50%; bottom:100%; transform:translateX(-50%); white-space:nowrap; font-size:.75rem; background:#fff; color:#7a2a4a; padding:2px 8px; border-radius:10px; }
+  .bfly { position:fixed; font-size:28px; pointer-events:none; animation:fly linear forwards; z-index:5; }
+  @keyframes cpop { from { transform:scale(0) translateY(-30px); } to { transform:scale(1) translateY(0); } }
+  @keyframes peck { 0%,100% { transform:rotate(0); } 50% { transform:rotate(25deg) translateY(3px); } }
+  @keyframes sway { 0%,100% { transform:translate(-50%,-48%) rotate(-5deg); } 50% { transform:translate(-50%,-48%) rotate(5deg); } }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @keyframes fly { from { transform:translate(0,0); } to { transform:translate(var(--x),-80vh); } }
+</style>
+</head>
+<body>
+  <div class="sun">☀️</div>
+  <a class="back" href="index.html">← კალენდარში</a>
+  <h1>🌸 ჩვენი ბაღი თუუ მოუვლი და ტყემ არ გადავიარა</h1>
+  <p class="sub">დააჭირე მიწას და დარგე ყვავილი</p>
+
+  <div class="garden" id="garden"></div>
+  <div class="count" id="count"></div>
+  <div class="final" id="final">🌷 ყოველი ყვავილი ერთით ნაკლები ბალახია ჩვენ ეზოში.<br>და ჰე მიდი დატრიალდი. 💖<br>აგერ ჩემი 10 ქათამიც დარბის 🐔</div>
+  <div class="yard" id="yard"></div>
+
+<script>
+  // ყვავილები და სიტყვები (შეგიძლია შეცვალო)
+  const FLOWERS = [
+    ["🌷", ""], ["🌹", ""], ["🌻", ""], ["🌸", ""],
+    ["🌼", ""], ["🪻", ""], ["🌺", ""], ["💐", ""],
+    ["🌷", ""], ["🌹", ""], ["🌻", ""], ["🌸", ""]
+  ];
+  const g = document.getElementById("garden"), count = document.getElementById("count"), fin = document.getElementById("final");
+  let grown = 0;
+  function upd() { count.textContent = `🌱 ${grown} / ${FLOWERS.length}`; }
+  FLOWERS.forEach(([em, w]) => {
+    const p = document.createElement("div");
+    p.className = "plot";
+    p.innerHTML = `<div class="seed">🌱</div><div class="stem"></div><div class="bloom">${em}</div><div class="word">${w}</div>`;
+    p.onclick = () => {
+      if (p.classList.contains("grown")) return;
+      p.classList.add("grown"); grown++; upd();
+      if (grown === FLOWERS.length) setTimeout(done, 1800);
+    };
+    g.appendChild(p);
+  });
+  upd();
+  // 10 ქათამი ეზოში
+  const CHICKENS = 10;
+  function chickens() {
+    const yard = document.getElementById("yard");
+    yard.classList.add("show");
+    const list = [];
+    for (let i = 0; i < CHICKENS; i++) {
+      setTimeout(() => {
+        const W = yard.clientWidth;
+        const el = document.createElement("div"); el.className = "chick";
+        el.innerHTML = "<span>🐔</span>";
+        const c = { el, x: Math.random() * (W - 40), y: 34 + Math.random() * 64, v: (0.3 + Math.random() * 0.7) * (Math.random() < .5 ? -1 : 1), pause: 0 };
+        el.style.top = c.y + "px"; el.style.left = c.x + "px";
+        el.onclick = () => {
+          const b = document.createElement("div"); b.className = "cluck"; b.textContent = ["კო-კო-კო!", "კრუ-კრუ!", "კო-კო!"][Math.random() * 3 | 0];
+          el.appendChild(b); setTimeout(() => b.remove(), 1200);
+        };
+        yard.appendChild(el); list.push(c);
+      }, i * 350);
+    }
+    (function tick() {
+      const W = yard.clientWidth;
+      list.forEach(c => {
+        if (c.pause > 0) { c.pause--; return; }
+        if (Math.random() < 0.004) { c.pause = 60; c.el.classList.remove("peck"); void c.el.offsetWidth; c.el.classList.add("peck"); return; }
+        c.x += c.v;
+        if (c.x < 0) { c.x = 0; c.v = Math.abs(c.v); } else if (c.x > W - 36) { c.x = W - 36; c.v = -Math.abs(c.v); }
+        c.el.style.left = c.x + "px";
+        c.el.firstChild.style.transform = c.v > 0 ? "scaleX(-1)" : "scaleX(1)";
+      });
+      requestAnimationFrame(tick);
+    })();
+  }
+
+  function done() {
+    fin.classList.add("show");
+    setTimeout(chickens, 700);
+    for (let i = 0; i < 12; i++) {
+      const b = document.createElement("div");
+      b.className = "bfly"; b.textContent = ["🦋", "🐝", "🦋"][i % 3];
+      b.style.left = Math.random() * 90 + "vw"; b.style.top = 60 + Math.random() * 30 + "vh";
+      b.style.setProperty("--x", (Math.random() * 120 - 60) + "px");
+      b.style.animationDuration = 5 + Math.random() * 4 + "s"; b.style.animationDelay = Math.random() * 2 + "s";
+      document.body.appendChild(b); setTimeout(() => b.remove(), 12000);
+    }
+  }
+</script>
+</body>
+</html>

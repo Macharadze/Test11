@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ჩვენი ზღაპარი</title>
+<style>
+  :root { --gold:#ffd98a; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; color:#fff6ee; text-align:center; overflow-x:hidden;
+    font-family:"Segoe UI","Noto Sans Georgian",system-ui,sans-serif;
+    background:radial-gradient(ellipse at 50% 20%,#5a2a6a,#150b28 75%) fixed;
+    display:flex; flex-direction:column; align-items:center; padding:16px; }
+  .back { align-self:flex-start; color:var(--gold); text-decoration:none; padding:8px 4px; }
+  h1 { margin:2px 0 10px; color:var(--gold); font-size:clamp(1.5rem,5vw,2.3rem); text-shadow:0 0 16px rgba(255,217,138,.5); }
+  .book { width:min(460px,96vw); background:#f6e8cf; color:#4a2e22; border-radius:10px 18px 18px 10px; padding:14px 14px 18px;
+    border-left:14px solid #8a2f4a; box-shadow:0 20px 50px rgba(0,0,0,.6); perspective:1200px; }
+  .page { animation:flip .6s ease; transform-origin:left center; }
+  .page svg { width:100%; height:auto; border-radius:10px; display:block; }
+  .page p { margin:14px 6px 4px; line-height:1.6; font-size:1.1rem; min-height:76px; }
+  .nav { display:flex; align-items:center; justify-content:space-between; margin-top:8px; }
+  button { background:#8a2f4a; color:#fff; border:0; border-radius:999px; padding:9px 18px; font:inherit; cursor:pointer; }
+  button:disabled { opacity:.35; cursor:default; }
+  .dots { letter-spacing:4px; color:#8a2f4a; }
+  .pn { margin:14px 0 28px; opacity:.7; font-size:.9rem; }
+  @keyframes flip { from { transform:rotateY(-40deg); opacity:0; } to { transform:rotateY(0); opacity:1; } }
+  .bob { animation:bob 2s ease-in-out infinite; transform-box:fill-box; transform-origin:center bottom; }
+  @keyframes bob { 50% { transform:translateY(-4px); } }
+</style>
+</head>
+<body>
+  <a class="back" href="index.html">← კალენდარში</a>
+  <h1>📖 ჩვენი ამბავი</h1>
+
+  <div class="book">
+    <div class="page" id="page"></div>
+    <div class="nav">
+      <button id="prev">←</button>
+      <span class="dots" id="dots"></span>
+      <button id="next">→</button>
+    </div>
+  </div>
+  <p class="pn">გადაფურცლე ისრებით</p>
+
+<script>
+  // ზღაპრის ტექსტი, შეგიძლია თავისუფლად შეცვალო:
+  const STORY = [
+    "იყო და არა იყო რა, ძიგინას მკვიდრი და ყველაზეეეე საუკეთესოოო ნახევრად ღმერთი.",
+    "ერთ დღეს მათი გზები გადაიკვეთა და ორივემ იგრძნო: ეს შემთხვევითი არ არის. 💫",
+    "მას შემდეგ ერთად ბევრ თავგადასავალს გადიოდნენ: ქალაქები, მატარებლები, სიცილი და ახალი ოცნებები. 🚂",
+    "ზამთრის ცივ საღამოებს ერთად ათბობდნენ: ცხელი შოკოლადით, პლედით და ერთმანეთით. ☕",
+    "და ზღაპარი გრძელდება... სადღაც შორს, ერთ ჯადოსნურ სახლში, სადაც ისინი სამუდამოდ ერთად არიან. 🏰💖"
+  ];
+
+  const NS = "http://www.w3.org/2000/svg";
+  function person(x, y, girl, s = 1) {
+    const hair = girl ? "#2a1a22" : "#5a3a22", cloth = girl ? "#e0457b" : "#2f7ad5";
+    return `<g class="bob" transform="translate(${x} ${y}) scale(${s})">
+      <rect x="-14" y="-32" width="28" height="32" rx="10" fill="${cloth}"/>
+      <circle cy="-46" r="15" fill="${girl ? "#f0bd98" : "#e8b48a"}"/>
+      ${girl ? `<circle cx="-14" cy="-52" r="6" fill="${hair}"/><circle cx="14" cy="-52" r="6" fill="${hair}"/>` : ""}
+      <path d="M-15 -48 Q-15 -64 0 -62 Q15 -64 15 -48 Q8 -56 0 -54 Q-8 -56 -15 -48 Z" fill="${hair}"/>
+      <circle cx="-5" cy="-45" r="1.8" fill="#2a1a12"/><circle cx="5" cy="-45" r="1.8" fill="#2a1a12"/>
+      <path d="M-4 -39 Q0 -35 4 -39" stroke="#8a2f2f" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <circle cx="-9" cy="-40" r="2.6" fill="#ff9aa0" opacity=".6"/><circle cx="9" cy="-40" r="2.6" fill="#ff9aa0" opacity=".6"/></g>`;
+  }
+  const SCENES = [
+    // 1: ორი გორაკი
+    `<rect width="300" height="180" fill="#9fd8ff"/><circle cx="250" cy="34" r="20" fill="#ffe08a"/>
+     <path d="M-10 150 Q60 100 140 150 Z" fill="#7fc76a"/><path d="M160 150 Q240 96 320 150 Z" fill="#6fb85a"/>
+     <rect y="150" width="300" height="30" fill="#5aa44a"/>${person(48, 126, false, .8)}${person(250, 122, true, .8)}`,
+    // 2: შეხვედრა
+    `<rect width="300" height="180" fill="#ffd0a8"/><circle cx="150" cy="40" r="22" fill="#fff0a8"/>
+     <rect y="140" width="300" height="40" fill="#7fc76a"/><path d="M60 180 Q150 120 240 180 Z" fill="#c9a06a"/>
+     ${person(120, 150, false)}${person(182, 150, true)}
+     <path d="M150 76 c-6 -12 -22 -2 -10 12 l10 10 l10 -10 c12 -14 -4 -24 -10 -12z" fill="#ff5b86"/>`,
+    // 3: მატარებელი
+    `<rect width="300" height="180" fill="#bfe6ff"/><circle cx="48" cy="38" r="18" fill="#ffe08a"/>
+     <path d="M-10 130 Q80 90 170 130 Q240 100 320 130 V180 H-10 Z" fill="#8fd08a"/>
+     <rect y="144" width="300" height="5" fill="#6a4a3a"/><rect y="156" width="300" height="3" fill="#8a8a8a"/>
+     <rect x="70" y="104" width="80" height="40" rx="8" fill="#e0453a"/><rect x="150" y="116" width="40" height="28" rx="6" fill="#c0392b"/>
+     <rect x="84" y="94" width="14" height="14" fill="#444"/><circle cx="92" cy="146" r="9" fill="#333"/><circle cx="130" cy="146" r="9" fill="#333"/><circle cx="170" cy="146" r="9" fill="#333"/>
+     ${person(100, 118, false, .55)}${person(122, 118, true, .55)}
+     <text x="196" y="96" font-size="22">☁️</text><text x="220" y="70" font-size="16">☁️</text>`,
+    // 4: ზამთრის საღამო
+    `<rect width="300" height="180" fill="#1d3a5a"/><rect y="140" width="300" height="40" fill="#e8f2fb"/>
+     <g fill="#fff"><circle cx="40" cy="30" r="2"/><circle cx="110" cy="50" r="2"/><circle cx="200" cy="24" r="2"/><circle cx="260" cy="64" r="2"/><circle cx="160" cy="80" r="2"/></g>
+     <path d="M230 140 L210 100 H220 L200 70 H214 L196 40 L178 70 H192 L172 100 H182 L162 140 Z" fill="#1f7a4a" transform="translate(40 0)"/>
+     ${person(110, 152, false)}${person(160, 152, true)}
+     <text x="130" y="108" font-size="22">☕</text><text x="30" y="156" font-size="22">❄️</text>`,
+    // 5: სასახლე
+    `<rect width="300" height="180" fill="#ffb3c7"/><circle cx="250" cy="36" r="20" fill="#fff0a8"/>
+     <rect y="150" width="300" height="30" fill="#7fc76a"/>
+     <g fill="#fff"><rect x="100" y="80" width="100" height="70"/><rect x="88" y="62" width="26" height="88"/><rect x="186" y="62" width="26" height="88"/>
+     <path d="M84 62 L101 34 L118 62 Z M182 62 L199 34 L216 62 Z" fill="#ff6b8b"/><path d="M130 80 L150 46 L170 80 Z" fill="#ff6b8b"/></g>
+     <path d="M138 150 V122 A12 12 0 0 1 162 122 V150 Z" fill="#8a2f4a"/>
+     ${person(70, 160, false, .7)}${person(232, 160, true, .7)}
+     <text x="136" y="30" font-size="20">💖</text>`
+  ];
+
+  let i = 0;
+  const pg = document.getElementById("page"), dots = document.getElementById("dots");
+  const prev = document.getElementById("prev"), next = document.getElementById("next");
+  function render() {
+    pg.style.animation = "none"; void pg.offsetWidth; pg.style.animation = "";
+    pg.innerHTML = `<svg viewBox="0 0 300 180">${SCENES[i]}</svg><p>${STORY[i]}</p>`;
+    dots.textContent = STORY.map((_, k) => k === i ? "●" : "○").join("");
+    prev.disabled = i === 0; next.disabled = i === STORY.length - 1;
+  }
+  prev.onclick = () => { if (i > 0) { i--; render(); } };
+  next.onclick = () => { if (i < STORY.length - 1) { i++; render(); } };
+  addEventListener("keydown", e => { if (e.key === "ArrowRight") next.click(); if (e.key === "ArrowLeft") prev.click(); });
+  render();
+</script>
+</body>
+</html>

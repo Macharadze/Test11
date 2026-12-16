@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ჩვენი მოგონებები</title>
+<style>
+  :root { --gold:#ffd98a; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; color:#fff6ee; text-align:center; overflow-x:hidden;
+    font-family:"Segoe UI","Noto Sans Georgian",system-ui,sans-serif;
+    background:radial-gradient(ellipse at 50% 20%,#6a3a5a,#1d1030 75%) fixed;
+    display:flex; flex-direction:column; align-items:center; padding:16px; }
+  .back { align-self:flex-start; color:var(--gold); text-decoration:none; padding:8px 4px; }
+  h1 { margin:2px 0; color:var(--gold); font-size:clamp(1.5rem,5vw,2.3rem); }
+  .sub { margin:0 0 10px; opacity:.85; }
+  .board { position:relative; width:min(520px,96vw); height:min(640px,138vw); margin-top:6px; }
+  .pol { position:absolute; width:min(190px,42vw); background:#fff; color:#3a2a22; padding:8px 8px 10px; border-radius:3px;
+    box-shadow:0 10px 24px rgba(0,0,0,.55); cursor:pointer; opacity:0; transform:translateY(-80px) rotate(0);
+    animation:drop .8s cubic-bezier(.2,1.2,.4,1) forwards; animation-delay:var(--d); transition:transform .3s, z-index 0s; }
+  .pol:hover { z-index:20; }
+  .pol.front { z-index:30; transform:rotate(0) scale(1.35) !important; }
+  .ph { width:100%; aspect-ratio:1; background:#ddd center/cover; display:flex; align-items:center; justify-content:center; font-size:46px; overflow:hidden; }
+  .ph img { width:100%; height:100%; object-fit:cover; display:block; }
+  .cap { margin-top:8px; font-family:"Segoe Script","Bradley Hand",cursive,"Noto Sans Georgian"; font-size:.9rem; min-height:1.2em; }
+  .tape { position:absolute; top:-9px; left:50%; width:54px; height:18px; background:rgba(255,230,150,.75); transform:translateX(-50%) rotate(-3deg); }
+  .hint { margin:12px 0 28px; opacity:.8; font-size:.92rem; max-width:380px; }
+  @keyframes drop { to { opacity:1; transform:translateY(0) rotate(var(--r)); } }
+</style>
+</head>
+<body>
+  <a class="back" href="index.html">← კალენდარში</a>
+  <h1>📸 ჩვენი მოგონებები</h1>
+  <p class="sub">დააჭირე ფოტოს, რომ გაიზარდოს</p>
+  <div class="board" id="board"></div>
+  <p class="hint">ფოტოები ჩადე საქაღალდეში <b>photos</b> (1.jpg, 2.jpg...) და ქვემოთ <b>PHOTOS</b>-ში შეცვალე წარწერები.</p>
+
+<script>
+  // შეცვალე წარწერები. თუ ფოტო არ არის, გამოჩნდება ემოჯი.
+  const PHOTOS = [
+    { src: "photos/1.jpg", cap: "ჩვენი პირველი...", em: "💑" },
+    { src: "photos/2.jpg", cap: "ეს დღე არ დამავიწყდება", em: "🌸" },
+    { src: "photos/3.jpg", cap: "ერთად სასეირნოდ", em: "🚶‍♀️" },
+    { src: "photos/4.jpg", cap: "შენი საყვარელი ღიმილი", em: "😊" },
+    { src: "photos/5.jpg", cap: "ბედნიერი დღე", em: "🎉" },
+    { src: "photos/6.jpg", cap: "მიყვარხარ ❤️", em: "💖" }
+  ];
+  const board = document.getElementById("board");
+  const spots = [[2,2,-6],[52,0,5],[4,34,4],[50,32,-5],[2,66,-3],[50,64,6]];
+  PHOTOS.forEach((p, i) => {
+    const [x, y, r] = spots[i % spots.length];
+    const d = document.createElement("div");
+    d.className = "pol"; d.style.left = x + "%"; d.style.top = y + "%";
+    d.style.setProperty("--r", r + "deg"); d.style.setProperty("--d", i * 0.5 + "s");
+    d.innerHTML = `<div class="tape"></div><div class="ph"><img alt=""></div><div class="cap"></div>`;
+    d.querySelector(".cap").textContent = p.cap;
+    const img = d.querySelector("img"), ph = d.querySelector(".ph");
+    img.onerror = () => { ph.innerHTML = p.em; ph.style.background = "linear-gradient(135deg,#ffd0e0,#ffe9b8)"; };
+    img.src = p.src;
+    d.onclick = () => {
+      const was = d.classList.contains("front");
+      document.querySelectorAll(".pol.front").forEach(n => n.classList.remove("front"));
+      if (!was) d.classList.add("front");
+    };
+    board.appendChild(d);
+  });
+</script>
+</body>
+</html>

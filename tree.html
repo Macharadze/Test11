@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ნაძვის ხე</title>
+<style>
+  :root { --gold:#ffd98a; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; color:#fff6ee; text-align:center; overflow-x:hidden;
+    font-family:"Segoe UI","Noto Sans Georgian",system-ui,sans-serif;
+    background:linear-gradient(#0b1630,#1d3a5a 70%,#dfeaf5 70.1%) fixed;
+    display:flex; flex-direction:column; align-items:center; padding:16px; }
+  .back { align-self:flex-start; color:var(--gold); text-decoration:none; padding:8px 4px; position:relative; z-index:3; }
+  h1 { margin:2px 0; color:var(--gold); font-size:clamp(1.5rem,5vw,2.3rem); position:relative; z-index:3; }
+  .sub { margin:0; opacity:.9; position:relative; z-index:3; }
+  svg { width:min(380px,92vw); height:auto; position:relative; z-index:2; }
+  .orn { cursor:pointer; transition:transform .2s; transform-box:fill-box; transform-origin:center; }
+  .orn:hover { transform:scale(1.25); }
+  .orn.seen { filter:grayscale(.2) brightness(.8); }
+  .orn.new { animation:pulse 1.2s infinite; }
+  .star { transform-box:fill-box; transform-origin:center; }
+  .star.on { fill:#ffe45a; filter:drop-shadow(0 0 12px #ffe45a); animation:pulse 1.4s infinite; }
+  .lights circle { animation:tw 1.6s infinite alternate; }
+  .note { position:relative; z-index:3; min-height:58px; max-width:380px; margin:6px 0 4px; padding:12px 16px; border-radius:14px;
+    background:rgba(18,36,72,.9); border:1px solid rgba(255,217,138,.8); line-height:1.5; }
+  .prog { position:relative; z-index:3; color:#14416a; font-weight:700; margin:6px 0 24px; }
+  .snow { position:fixed; top:-20px; color:#fff; animation:fall linear infinite; z-index:1; pointer-events:none; }
+  @keyframes pulse { 50% { transform:scale(1.18); } }
+  @keyframes tw { from { opacity:.3; } to { opacity:1; } }
+  @keyframes fall { to { transform:translateY(110vh) translateX(40px); } }
+</style>
+</head>
+<body>
+  <a class="back" href="index.html">← კალენდარში</a>
+  <h1>🎄 ჩვენი ნაძვის ხე</h1>
+  <p class="sub">დააჭირე სათამაშოებს</p>
+
+  <svg id="art" viewBox="0 0 300 380">
+    <rect x="132" y="310" width="36" height="46" rx="4" fill="#6a4020"/>
+    <path d="M150 28 L70 120 H112 L50 204 H104 L30 300 H270 L196 204 H250 L188 120 H230 Z" fill="#1f7a4a" stroke="#14543a" stroke-width="3" stroke-linejoin="round"/>
+    <path id="garland" d="M70 118 Q150 150 230 118 M52 204 Q150 242 248 204 M34 298 Q150 340 266 298" fill="none" stroke="#ffd98a" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round"/>
+    <path id="star" class="star" d="M150 6 l6 14 l15 1 l-12 10 l4 15 l-13 -8 l-13 8 l4 -15 l-12 -10 l15 -1 z" fill="#fff6c4" stroke="#caa84a" stroke-width="1.5"/>
+    <g class="lights" id="lights"></g>
+    <g id="orns"></g>
+  </svg>
+
+  <div class="note" id="note">🎁 ყოველ სათამაშოში ერთი მიზეზია, რატო მევასებიი </div>
+  <div class="prog" id="prog"></div>
+
+<script>
+  // მიზეზები (ერთი სათამაშო = ერთი მიზეზი). შეგიძლია შეცვალო:
+  const REASONS = [
+    "იმიტომ რო თხა ხარ 😊",
+    "იმიტომ რო გემრიელი ხელი გაქ 🧣",
+    "იმიტომ რო თავსს მფხანნ 😂",
+    "იმიტომ რო მიტან 🤍",
+    "იმიტომ რო ყველაფერზე მომყვები 👯",
+    "იმიტომ რო დაპორწიალობ ჩემთან ერთად ✈️",
+    "იმიტომ რო ყველაზე კუსკუსელა ხარ ✨",
+    "იმიტომ რო მაგიჟებ 💖",
+    "იმიტომ რო მისმენ 🫶",
+    "იმიტომ რო ჩემი საჩუქარი ხარრ 🎄"
+  ];
+  const POS = [[150,90],[120,150],[184,152],[86,218],[150,208],[214,220],[60,278],[116,270],[184,272],[240,280]];
+  const COLORS = ["#ff4f6d","#4fa3ff","#ffd24a","#b35cff","#ff8a3d","#3ad1a0"];
+  const NS = "http://www.w3.org/2000/svg", orns = document.getElementById("orns");
+  const note = document.getElementById("note"), prog = document.getElementById("prog"), star = document.getElementById("star");
+  let seen = 0;
+  function upd() { prog.textContent = `🎁 ${seen} / ${POS.length}`; }
+  POS.forEach(([x, y], i) => {
+    const g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "orn new");
+    g.innerHTML = `<line x1="${x}" y1="${y-14}" x2="${x}" y2="${y-9}" stroke="#ffd98a" stroke-width="2"/>
+      <circle cx="${x}" cy="${y}" r="11" fill="${COLORS[i % COLORS.length]}" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>
+      <ellipse cx="${x-4}" cy="${y-4}" rx="3" ry="2" fill="rgba(255,255,255,.6)"/>`;
+    g.onclick = () => {
+      note.textContent = REASONS[i % REASONS.length];
+      if (!g.classList.contains("seen")) {
+        g.classList.remove("new"); g.classList.add("seen"); seen++; upd();
+        if (seen === POS.length) setTimeout(() => { star.classList.add("on"); note.textContent = "🌟 ყველა მიზეზი გაიხსნა. მაგრამ ჩემთვის ისინი არასდროს მთავრდება. შობას გილოცავ! 💖"; }, 1200);
+      }
+    };
+    orns.appendChild(g);
+  });
+  upd();
+  const lights = document.getElementById("lights");
+  for (let i = 0; i < 26; i++) {
+    const t = i / 26;
+    const y = 70 + t * 230, w = 10 + t * 100;
+    const c = document.createElementNS(NS, "circle");
+    c.setAttribute("cx", 150 + (Math.random() * 2 - 1) * w); c.setAttribute("cy", y);
+    c.setAttribute("r", 2.4); c.setAttribute("fill", ["#fff6a8", "#8fe0ff", "#ffb3c7"][i % 3]);
+    c.style.animationDelay = Math.random() * 1.6 + "s"; lights.appendChild(c);
+  }
+  for (let i = 0; i < 30; i++) {
+    const s = document.createElement("div"); s.className = "snow"; s.textContent = "❄";
+    s.style.left = Math.random() * 100 + "vw"; s.style.fontSize = 10 + Math.random() * 14 + "px";
+    s.style.animationDuration = 6 + Math.random() * 8 + "s"; s.style.animationDelay = -Math.random() * 10 + "s";
+    document.body.appendChild(s);
+  }
+</script>
+</body>
+</html>

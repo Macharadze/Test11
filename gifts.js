@@ -41,6 +41,20 @@ const GIFTS = {
 
   17: { emoji: "🐴", title: "ტროა", page: "troy.html" },
 
-  18: { emoji: "💌", title: "წერილი", page: "letter.html" }
+  18: { emoji: "💌", title: "წერილი", page: "letter.html" },
+
+  19: { emoji: "🌸", title: "ჩვენი ბაღი", page: "garden.html" },
+
+  20: { emoji: "🫙", title: "სურვილების ქილა", page: "wishes.html" },
+
+  21: { emoji: "🎄", title: "ჩვენი ნაძვის ხე", page: "tree.html" },
+
+  22: { emoji: "📖", title: "ჩვენი ზღაპარი", page: "storybook.html" },
+
+  23: { emoji: "📸", title: "ჩვენი მოგონებები", page: "polaroids.html" },
+
+  24: { emoji: "🌟", title: "საშობაო ღამე", page: "stars.html" },
+
+  25: { emoji: "🎁", title: "გილოცავ შობას!", page: "finale.html" }
 
 };

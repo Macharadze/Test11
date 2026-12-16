@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>საშობაო ღამე</title>
+<style>
+  :root { --gold:#ffd98a; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; color:#fff6ee; text-align:center; overflow-x:hidden;
+    font-family:"Segoe UI","Noto Sans Georgian",system-ui,sans-serif;
+    background:radial-gradient(ellipse at 50% 0%,#2a2a7a,#070a24 75%) fixed;
+    display:flex; flex-direction:column; align-items:center; padding:16px; }
+  .back { align-self:flex-start; color:var(--gold); text-decoration:none; padding:8px 4px; position:relative; z-index:3; }
+  h1 { margin:2px 0; color:var(--gold); font-size:clamp(1.5rem,5vw,2.3rem); text-shadow:0 0 16px rgba(255,217,138,.6); position:relative; z-index:3; }
+  .sub { margin:0 0 4px; opacity:.9; position:relative; z-index:3; }
+  svg { width:min(440px,96vw); height:auto; position:relative; z-index:2; touch-action:manipulation; }
+  .bg { fill:#fff; opacity:.6; animation:tw 3s infinite; }
+  .star { cursor:pointer; fill:#fff6c4; filter:drop-shadow(0 0 5px #fff6c4); transform-box:fill-box; transform-origin:center; transition:transform .3s; }
+  .star.next { animation:beat 1s infinite; fill:#ffe45a; filter:drop-shadow(0 0 10px #ffe45a); }
+  .star.done { fill:#ff9ab8; filter:drop-shadow(0 0 8px #ff6b8b); }
+  .line { stroke:#ffd0e0; stroke-width:2.4; stroke-linecap:round; filter:drop-shadow(0 0 4px #ff6b8b); }
+  .fill { fill:rgba(255,107,139,.28); opacity:0; transition:opacity 1.6s; }
+  .fill.on { opacity:1; }
+  .msg { position:relative; z-index:3; min-height:84px; max-width:400px; opacity:0; transition:opacity 1.2s; line-height:1.7; font-size:1.15rem; margin:4px 0 28px; }
+  .msg.show { opacity:1; }
+  .shoot { position:fixed; width:110px; height:2px; background:linear-gradient(90deg,transparent,#fff); top:10%; left:-20%; transform:rotate(25deg); animation:shoot 6s 1s infinite; z-index:1; }
+  @keyframes tw { 50% { opacity:.15; } }
+  @keyframes beat { 50% { transform:scale(1.5); } }
+  @keyframes shoot { 0% { transform:translate(0,0) rotate(25deg); opacity:1; } 30%,100% { transform:translate(130vw,60vh) rotate(25deg); opacity:0; } }
+</style>
+</head>
+<body>
+  <div class="shoot"></div>
+  <a class="back" href="index.html">← კალენდარში</a>
+  <h1>🌟 საშობაო ღამე</h1>
+  <p class="sub" id="sub">დააჭირე მოციმციმე ვარსკვლავს და გააერთიანე ისინი</p>
+
+  <svg id="art" viewBox="0 0 400 380"><g id="bgs"></g><path id="fill" class="fill"/><g id="lines"></g><g id="stars"></g></svg>
+
+  <div class="msg" id="msg">შობის ღამეს ცა ყოველთვის ლამაზია, მაგრამ ჩემი ყველაზე ლამაზი ვარსკვლავი სხვაგან არის, ჩემს გვერდით. 💖<br>გილოცავ შობას, ჩემო სიყვარულო!</div>
+
+<script>
+  const NS = "http://www.w3.org/2000/svg";
+  const E = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+  const bgs = document.getElementById("bgs");
+  for (let i = 0; i < 60; i++) { const c = E("circle", { class: "bg", cx: Math.random() * 400, cy: Math.random() * 380, r: Math.random() * 1.4 + .4 }, bgs); c.style.animationDelay = Math.random() * 3 + "s"; }
+
+  const N = 14, cx = 200, cy = 170, sc = 11.5;
+  const pts = [];
+  for (let i = 0; i < N; i++) {
+    const t = (i / N) * Math.PI * 2 + Math.PI;
+    pts.push([cx + 16 * Math.pow(Math.sin(t), 3) * sc * .98, cy - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * sc * .98]);
+  }
+  const starPath = (x, y, r) => { let d = ""; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * .45 : r; d += (k ? "L" : "M") + (x + Math.cos(a) * rr).toFixed(1) + " " + (y + Math.sin(a) * rr).toFixed(1); } return d + "Z"; };
+  const starsG = document.getElementById("stars"), linesG = document.getElementById("lines");
+  const els = pts.map(([x, y], i) => E("path", { class: "star", d: starPath(x, y, 10) }, starsG));
+  let cur = 0;
+  function mark() { els.forEach((s, i) => { s.classList.toggle("next", i === cur); }); }
+  els.forEach((s, i) => s.addEventListener("click", () => {
+    if (i !== cur) return;
+    s.classList.remove("next"); s.classList.add("done");
+    if (i > 0) E("line", { class: "line", x1: pts[i-1][0], y1: pts[i-1][1], x2: pts[i][0], y2: pts[i][1] }, linesG);
+    cur++;
+    if (cur === N) {
+      E("line", { class: "line", x1: pts[N-1][0], y1: pts[N-1][1], x2: pts[0][0], y2: pts[0][1] }, linesG);
+      const f = document.getElementById("fill"); f.setAttribute("d", "M" + pts.map(p => p.join(" ")).join("L") + "Z");
+      setTimeout(() => f.classList.add("on"), 100);
+      document.getElementById("sub").textContent = "💖 გული ცაზე!";
+      setTimeout(() => document.getElementById("msg").classList.add("show"), 1200);
+    } else mark();
+  }));
+  mark();
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>სურვილების ქილა</title>
+<style>
+  :root { --gold:#ffd98a; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; color:#fff6ee; text-align:center; overflow-x:hidden;
+    font-family:"Segoe UI","Noto Sans Georgian",system-ui,sans-serif;
+    background:radial-gradient(ellipse at 50% 30%,#3a2a6a,#0d0820 75%) fixed;
+    display:flex; flex-direction:column; align-items:center; padding:16px; }
+  .back { align-self:flex-start; color:var(--gold); text-decoration:none; padding:8px 4px; }
+  h1 { margin:2px 0; color:var(--gold); font-size:clamp(1.5rem,5vw,2.3rem); text-shadow:0 0 16px rgba(255,217,138,.5); }
+  .sub { margin:0 0 6px; opacity:.9; }
+  .wrap { position:relative; width:min(280px,80vw); margin:6px 0; }
+  svg { width:100%; height:auto; display:block; }
+  .notes { position:absolute; left:17%; right:17%; top:42%; bottom:5%; display:flex; flex-direction:column-reverse; gap:4px; overflow:hidden; justify-content:flex-start; }
+  .note { background:#fff3b8; color:#4a3410; font-size:.72rem; line-height:1.25; padding:5px 8px; border-radius:4px; box-shadow:0 1px 4px rgba(0,0,0,.35); word-break:break-word; }
+  form { display:flex; gap:8px; width:min(360px,94vw); margin-top:12px; }
+  input { flex:1; min-width:0; padding:12px 14px; border-radius:12px; border:1px solid rgba(255,217,138,.6); background:rgba(255,255,255,.1); color:#fff; font:inherit; }
+  input::placeholder { color:rgba(255,255,255,.55); }
+  button { background:linear-gradient(135deg,#ff6b8b,#ff9a6b); color:#fff; border:0; border-radius:999px; padding:12px 18px; font:inherit; font-weight:700; cursor:pointer; }
+</style>
+</head>
+<body>
+  <a class="back" href="index.html">← კალენდარში</a>
+  <h1>✨ სურვილების ქილა</h1>
+  <p class="sub">დაწერე სურვილი 2027-ისთვის</p>
+
+  <div class="wrap" id="wrap">
+    <svg viewBox="0 0 200 240" aria-label="ქილა">
+      <rect x="55" y="8" width="90" height="22" rx="6" fill="#c9a24a"/>
+      <path d="M62 30 H138 Q170 50 170 90 V200 Q170 228 140 228 H60 Q30 228 30 200 V90 Q30 50 62 30 Z" fill="rgba(255,255,255,.1)" stroke="rgba(255,255,255,.55)" stroke-width="3"/>
+      <path d="M44 96 V190" stroke="rgba(255,255,255,.35)" stroke-width="5" stroke-linecap="round"/>
+    </svg>
+    <div class="notes" id="notes"></div>
+  </div>
+
+  <form id="form">
+    <input id="w" placeholder="დაწერე სურვილი ✨" maxlength="90" required autocomplete="off">
+    <button type="submit">＋</button>
+  </form>
+
+<script>
+  const KEY = "wishes-v2";
+  const notes = document.getElementById("notes"), form = document.getElementById("form"), input = document.getElementById("w");
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } }
+  function save(w) { try { localStorage.setItem(KEY, JSON.stringify(w)); } catch (e) {} }
+  function draw(text, i) {
+    const n = document.createElement("div");
+    n.className = "note"; n.textContent = text;
+    n.style.transform = "rotate(" + ((i * 37 % 9) - 4) + "deg)";
+    notes.prepend(n);
+  }
+  const wishes = load();
+  wishes.forEach(draw);
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const t = input.value.trim();
+    if (!t) return;
+    wishes.push(t); save(wishes); draw(t, wishes.length - 1);
+    input.value = "";
+  });
+</script>
+</body>
+</html>
