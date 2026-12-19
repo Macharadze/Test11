@@ -51,10 +51,16 @@ const GIFTS = {
 
   22: { emoji: "📖", title: "ჩვენი ზღაპარი", page: "storybook.html" },
 
-  23: { emoji: "📸", title: "ჩვენი მოგონებები", page: "polaroids.html" },
+  // დროებით გამორთული: 23: { emoji: "📸", title: "ჩვენი მოგონებები", page: "polaroids.html" },
+  23: { emoji: "🖤", title: "ASCII პორტრეტი", page: "ascii.html" },
 
-  24: { emoji: "🌟", title: "საშობაო ღამე", page: "stars.html" },
+  24: { emoji: "☕", title: "შენი საჩუქარი", page: "kettles.html" },
 
-  25: { emoji: "🎁", title: "გილოცავ შობას!", page: "finale.html" }
+  25: { emoji: "🎄", title: "გილოცავ შობას!", page: "finale.html" },
+
+  26: { emoji: "🎁", title: "საჩუქრების დღე",
+        text: "დღეს საჩუქრებიიი თამარა 🎁" },
+
+  27: { emoji: "🖤", title: "ჩვენ ორნი", page: "ascii2.html" }
 
 };

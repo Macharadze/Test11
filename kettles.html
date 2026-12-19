@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>გილოცავ შობას</title>
+<style>
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#0a1030; font-family:"Segoe UI","Noto Sans Georgian",system-ui,sans-serif; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #fx { pointer-events:none; z-index:4; }
+  .back { position:fixed; top:10px; left:12px; z-index:6; color:#ffd98a; text-decoration:none; padding:6px 4px; text-shadow:0 0 8px #000; }
+  h1 { position:fixed; top:8%; left:0; right:0; margin:0; text-align:center; z-index:5; pointer-events:none;
+    color:#ffe7a8; font-size:clamp(1.8rem,7vw,3.4rem); text-shadow:0 0 22px rgba(255,200,100,.8),0 0 4px #7a2a3a;
+    animation:glow 3s ease-in-out infinite alternate; }
+  #hint { position:fixed; left:0; right:0; bottom:calc(34% + 150px); text-align:center; z-index:5; color:#fff; font-size:1.1rem; opacity:.9;
+    text-shadow:0 0 10px #000; pointer-events:none; animation:pulse 1.6s infinite; transition:opacity .5s; }
+  .gift { position:fixed; left:50%; bottom:15%; width:min(190px,46vw); transform:translateX(-50%); cursor:pointer; z-index:3; filter:drop-shadow(0 0 25px rgba(255,210,120,.7)); }
+  .gift:not(.open) { animation:wob 1.8s ease-in-out infinite; }
+  .gift svg { width:100%; height:auto; overflow:visible; display:block; }
+  .lid { transition:transform .9s cubic-bezier(.3,1.5,.4,1), opacity 1s .6s; transform-box:fill-box; transform-origin:left bottom; }
+  .gift.open .lid { transform:translate(70px,-170px) rotate(35deg); opacity:0; }
+  .glow { position:absolute; left:50%; top:30%; width:420px; height:420px; border-radius:50%; transform:translate(-50%,-50%) scale(0);
+    background:radial-gradient(circle,rgba(255,244,190,.95),rgba(255,200,100,0) 65%); pointer-events:none; transition:transform .8s, opacity 2s .8s; }
+  .gift.open .glow { transform:translate(-50%,-50%) scale(1.6); opacity:0; }
+  #wish { position:fixed; left:0; right:0; bottom:4%; text-align:center; z-index:5; color:#fff; font-size:1.25rem; opacity:0; transition:opacity 1.5s;
+    text-shadow:0 0 12px #000,0 2px 4px #000; pointer-events:none; }
+  #wish.show { opacity:1; }
+  @keyframes wob { 0%,100% { transform:translateX(-50%) rotate(-2deg); } 50% { transform:translateX(-50%) rotate(2deg); } }
+  @keyframes glow { to { text-shadow:0 0 38px rgba(255,200,100,1),0 0 4px #7a2a3a; } }
+  @keyframes pulse { 50% { opacity:.4; } }
+</style>
+</head>
+<body>
+<a class="back" href="index.html">← კალენდარში</a>
+<canvas id="scene"></canvas>
+<h1>🎄 საჩუქრებიი! 🎄</h1>
+<div id="hint">გახსენი 🎁</div>
+
+<div class="gift" id="gift">
+  <div class="glow"></div>
+  <svg viewBox="0 0 200 200">
+    <rect x="22" y="90" width="156" height="100" rx="6" fill="#d9304f" stroke="#8a1630" stroke-width="3"/>
+    <rect x="90" y="90" width="20" height="100" fill="#ffd98a"/>
+    <g class="lid">
+      <rect x="14" y="62" width="172" height="34" rx="6" fill="#ea4766" stroke="#8a1630" stroke-width="3"/>
+      <rect x="90" y="62" width="20" height="34" fill="#ffd98a"/>
+      <path d="M100 62 C70 20 40 50 100 62 C160 50 130 20 100 62" fill="#ffd98a" stroke="#c9a24a" stroke-width="2"/>
+    </g>
+  </svg>
+</div>
+<div id="wish">☕ სულლ სმეგები სიყვარულო ❤️</div>
+<canvas id="fx"></canvas>
+
+<script src="gifts.js"></script>
+<script>
+const sc = document.getElementById("scene"), sx = sc.getContext("2d");
+const fx = document.getElementById("fx"), fc = fx.getContext("2d");
+let W, H, DPR, sky, stars = [], flakes = [], houses = [], trees = [], smoke = [], trail = [];
+const R = (a, b) => a + Math.random() * (b - a);
+
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  for (const c of [sc, fx]) { c.width = W * DPR; c.height = H * DPR; }
+  sx.setTransform(DPR, 0, 0, DPR, 0, 0); fc.setTransform(DPR, 0, 0, DPR, 0, 0);
+  sky = sx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#050a26"); sky.addColorStop(.55, "#1b2457"); sky.addColorStop(1, "#4a3a6e");
+  stars = Array.from({ length: 140 }, () => ({ x: R(0, W), y: R(0, H * .6), r: R(.4, 1.6), p: R(0, 6.28) }));
+  flakes = Array.from({ length: Math.round(W / 5) }, () => ({ x: R(0, W), y: R(0, H), r: R(1, 3.4), v: R(.4, 1.6), p: R(0, 6.28) }));
+  const gy = H * .66;
+  houses = [[.06, 90], [.78, 110], [.9, 70]].map(([fx_, w]) => ({ x: W * fx_, w, h: w * .7, y: gy + 6, ph: R(0, 6) }));
+  trees = [.2, .3, .68, .96, .02].map((fx_, i) => ({ x: W * fx_, s: R(.9, 1.4) * (H / 700 + .4), y: gy + 14 + (i % 2) * 10 }));
+}
+resize(); addEventListener("resize", resize);
+
+function drawAurora(t) {
+  sx.save(); sx.globalCompositeOperation = "lighter";
+  for (let k = 0; k < 3; k++) {
+    const g = sx.createLinearGradient(0, H * .05, 0, H * .45);
+    const cols = [["120,255,200", "60,160,255"], ["170,110,255", "80,200,255"], ["90,255,160", "200,120,255"]][k];
+    g.addColorStop(0, `rgba(${cols[0]},0)`); g.addColorStop(.5, `rgba(${cols[0]},.22)`); g.addColorStop(1, `rgba(${cols[1]},0)`);
+    sx.fillStyle = g; sx.beginPath(); sx.moveTo(0, H * .45);
+    for (let x = 0; x <= W; x += 20) sx.lineTo(x, H * (.2 + k * .04) + Math.sin(x * .006 + t * .0004 * (k + 1) + k) * 40 + Math.sin(x * .017 + t * .0009) * 14);
+    sx.lineTo(W, H * .5); sx.lineTo(0, H * .5); sx.closePath(); sx.fill();
+  }
+  sx.restore();
+}
+
+function drawTree(tr, t) {
+  const { x, y, s } = tr; sx.save(); sx.translate(x, y); sx.scale(s, s);
+  sx.fillStyle = "#4a2a1a"; sx.fillRect(-5, -10, 10, 18);
+  const layers = [[-70, 70, 26], [-52, 56, 20], [-34, 42, 14]];
+  layers.forEach(([top, w, h], i) => {
+    sx.fillStyle = ["#0e4a34", "#126040", "#187a4e"][i];
+    sx.beginPath(); sx.moveTo(0, top - 30); sx.lineTo(w / 1.6, top + h + 28); sx.lineTo(-w / 1.6, top + h + 28); sx.fill();
+  });
+  const bulbs = ["#ff4b6b", "#ffd45a", "#5ad0ff", "#8dff8d"];
+  for (let i = 0; i < 12; i++) {
+    const yy = -88 + i * 8, xx = Math.sin(i * 2.3) * (6 + i * 3.2);
+    const on = Math.sin(t * .004 + i * 1.7) > -.2;
+    sx.fillStyle = on ? bulbs[i % 4] : "#333";
+    if (on) { sx.shadowColor = bulbs[i % 4]; sx.shadowBlur = 10; }
+    sx.beginPath(); sx.arc(xx, yy, 2.4, 0, 6.28); sx.fill(); sx.shadowBlur = 0;
+  }
+  const sp = .6 + Math.sin(t * .006) * .3;
+  sx.fillStyle = `rgba(255,230,120,${sp})`; sx.shadowColor = "#ffd45a"; sx.shadowBlur = 18;
+  sx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 5 : 12; sx.lineTo(Math.cos(a) * r, -102 + Math.sin(a) * r); }
+  sx.fill(); sx.restore();
+}
+
+function drawHouse(h, t) {
+  sx.save(); sx.translate(h.x, h.y);
+  sx.fillStyle = "#1a1230"; sx.fillRect(0, -h.h, h.w, h.h);
+  sx.fillStyle = "#2a1c44"; sx.beginPath(); sx.moveTo(-8, -h.h); sx.lineTo(h.w / 2, -h.h - h.w * .38); sx.lineTo(h.w + 8, -h.h); sx.fill();
+  sx.fillStyle = "#f4f7ff"; sx.beginPath(); sx.moveTo(-10, -h.h + 2); sx.lineTo(h.w / 2, -h.h - h.w * .4); sx.lineTo(h.w + 10, -h.h + 2);
+  sx.lineTo(h.w + 6, -h.h + 8); sx.lineTo(h.w / 2, -h.h - h.w * .3); sx.lineTo(-6, -h.h + 8); sx.fill();
+  sx.fillStyle = "#1a1230"; sx.fillRect(h.w * .72, -h.h - h.w * .34, 12, 26);
+  const fl = .8 + Math.sin(t * .01 + h.ph) * .15;
+  [[.2, .3], [.6, .3], [.4, .62]].forEach(([a, b], i) => {
+    if (i === 2) { sx.fillStyle = "#3a1c1c"; sx.fillRect(h.w * .42, -h.h * .5, h.w * .16, h.h * .5); return; }
+    sx.fillStyle = `rgba(255,200,90,${fl})`; sx.shadowColor = "#ffb84a"; sx.shadowBlur = 20;
+    sx.fillRect(h.w * a, -h.h + h.h * b, h.w * .18, h.h * .24); sx.shadowBlur = 0;
+  });
+  for (let i = 0; i < 9; i++) {
+    sx.fillStyle = ["#ff4b6b", "#ffd45a", "#5ad0ff"][i % 3]; sx.globalAlpha = .5 + .5 * Math.sin(t * .006 + i);
+    sx.beginPath(); sx.arc(-4 + i * (h.w + 8) / 8, -h.h + 5, 2.2, 0, 6.28); sx.fill();
+  }
+  sx.globalAlpha = 1; sx.restore();
+  if (Math.random() < .06) smoke.push({ x: h.x + h.w * .72 + 6, y: h.y - h.h - h.w * .34, r: 3, a: .5 });
+}
+
+/* ---- Santa ---- */
+let sleigh = { t: -1, next: 1200 };
+function drawSleigh(now) {
+  if (sleigh.t < 0) { if (now > sleigh.next) sleigh.t = 0; else return; }
+  sleigh.t += .0016;
+  const u = sleigh.t;
+  if (u > 1.15) { sleigh.t = -1; sleigh.next = now + 12000; return; }
+  const x = -160 + u * (W + 320), y = H * .2 - Math.sin(u * Math.PI) * H * .1 + Math.sin(u * 14) * 4;
+  trail.push({ x: x - 150, y: y + 10, a: 1, r: R(1, 3) });
+  sx.save(); sx.translate(x, y); sx.scale(Math.max(.7, W / 1200), Math.max(.7, W / 1200));
+  const ang = Math.cos(u * Math.PI) * -.12; sx.rotate(ang);
+  sx.fillStyle = "#07040f";
+  // reindeer x3
+  for (let i = 0; i < 3; i++) {
+    const rx = -150 + i * 46, ry = 8 + (i % 2) * 2, ph = now * .012 + i;
+    sx.beginPath(); sx.ellipse(rx, ry, 17, 8, 0, 0, 6.28); sx.fill();
+    sx.beginPath(); sx.ellipse(rx + 18, ry - 8, 6, 4.5, -.4, 0, 6.28); sx.fill();
+    sx.strokeStyle = "#07040f"; sx.lineWidth = 2.4;
+    sx.beginPath();
+    sx.moveTo(rx + 12, ry + 5); sx.lineTo(rx + 20 + Math.sin(ph) * 6, ry + 18);
+    sx.moveTo(rx + 8, ry + 5); sx.lineTo(rx + 12 + Math.sin(ph + 2) * 6, ry + 18);
+    sx.moveTo(rx - 10, ry + 5); sx.lineTo(rx - 14 + Math.sin(ph + 1) * 6, ry + 18);
+    sx.moveTo(rx - 14, ry + 4); sx.lineTo(rx - 20 + Math.sin(ph + 3) * 6, ry + 17);
+    sx.moveTo(rx + 20, ry - 12); sx.lineTo(rx + 16, ry - 24); sx.lineTo(rx + 22, ry - 28);
+    sx.moveTo(rx + 16, ry - 24); sx.lineTo(rx + 10, ry - 28);
+    sx.stroke();
+    if (i === 2) { sx.fillStyle = "#ff2a2a"; sx.shadowColor = "#ff2a2a"; sx.shadowBlur = 16; sx.beginPath(); sx.arc(rx + 24, ry - 8, 2.6, 0, 6.28); sx.fill(); sx.shadowBlur = 0; sx.fillStyle = "#07040f"; }
+    sx.strokeStyle = "#caa24a"; sx.lineWidth = 1; sx.beginPath(); sx.moveTo(rx - 10, ry); sx.lineTo(rx - 46, ry); sx.stroke();
+  }
+  // sleigh
+  sx.fillStyle = "#b8202f"; sx.beginPath(); sx.moveTo(-6, -4); sx.lineTo(60, -14); sx.quadraticCurveTo(64, 14, 40, 18); sx.lineTo(-6, 18); sx.quadraticCurveTo(-18, 6, -6, -4); sx.fill();
+  sx.strokeStyle = "#ffd98a"; sx.lineWidth = 3; sx.beginPath(); sx.moveTo(-16, 26); sx.lineTo(52, 26); sx.quadraticCurveTo(70, 26, 62, 10); sx.stroke();
+  sx.fillStyle = "#07040f"; sx.beginPath(); sx.arc(20, -8, 11, 0, 6.28); sx.fill();
+  sx.fillStyle = "#e02a3a"; sx.beginPath(); sx.arc(20, -12, 11, Math.PI, 0); sx.fill();
+  sx.fillStyle = "#fff"; sx.beginPath(); sx.arc(31, -12, 3.5, 0, 6.28); sx.arc(20, -20, 3, 0, 6.28); sx.fill();
+  sx.fillStyle = "#c9854a"; sx.beginPath(); sx.arc(20, -5, 5, 0, 6.28); sx.fill();
+  sx.fillStyle = "#9a5a2a"; sx.fillRect(34, -2, 22, 16);
+  sx.restore();
+}
+function drawTrail() {
+  for (let i = trail.length - 1; i >= 0; i--) {
+    const p = trail[i]; p.a -= .012; p.y += .3;
+    if (p.a <= 0) { trail.splice(i, 1); continue; }
+    sx.fillStyle = `rgba(255,230,150,${p.a})`; sx.shadowColor = "#ffd45a"; sx.shadowBlur = 8;
+    sx.beginPath(); sx.arc(p.x + R(-6, 6), p.y + R(-6, 6), p.r, 0, 6.28); sx.fill(); sx.shadowBlur = 0;
+  }
+}
+
+function drawScene(t) {
+  sx.fillStyle = sky; sx.fillRect(0, 0, W, H);
+  for (const s of stars) { sx.globalAlpha = .4 + .6 * Math.abs(Math.sin(t * .002 + s.p)); sx.fillStyle = "#fff"; sx.beginPath(); sx.arc(s.x, s.y, s.r, 0, 6.28); sx.fill(); }
+  sx.globalAlpha = 1;
+  drawAurora(t);
+  // moon
+  const mx = W * .82, my = H * .17, mr = Math.min(W, H) * .06;
+  const mg = sx.createRadialGradient(mx, my, mr * .5, mx, my, mr * 3.4);
+  mg.addColorStop(0, "rgba(255,248,220,.5)"); mg.addColorStop(1, "rgba(255,248,220,0)");
+  sx.fillStyle = mg; sx.fillRect(mx - mr * 4, my - mr * 4, mr * 8, mr * 8);
+  sx.fillStyle = "#fff6dc"; sx.beginPath(); sx.arc(mx, my, mr, 0, 6.28); sx.fill();
+  drawTrail(); drawSleigh(t);
+  // hills
+  const gy = H * .66;
+  sx.fillStyle = "#2c3466"; sx.beginPath(); sx.moveTo(0, gy);
+  for (let x = 0; x <= W; x += 20) sx.lineTo(x, gy - 40 + Math.sin(x * .004) * 28 + Math.sin(x * .011) * 8);
+  sx.lineTo(W, H); sx.lineTo(0, H); sx.fill();
+  sx.fillStyle = "#e8eefc"; sx.beginPath(); sx.moveTo(0, gy + 20);
+  for (let x = 0; x <= W; x += 20) sx.lineTo(x, gy + 6 + Math.sin(x * .006 + 1) * 14);
+  sx.lineTo(W, H); sx.lineTo(0, H); sx.fill();
+  houses.forEach(h => drawHouse(h, t));
+  trees.forEach(tr => drawTree(tr, t));
+  // smoke
+  for (let i = smoke.length - 1; i >= 0; i--) {
+    const s = smoke[i]; s.y -= .5; s.x += .25 + Math.sin(s.y * .05) * .2; s.r += .06; s.a -= .004;
+    if (s.a <= 0) { smoke.splice(i, 1); continue; }
+    sx.fillStyle = `rgba(210,215,240,${s.a})`; sx.beginPath(); sx.arc(s.x, s.y, s.r, 0, 6.28); sx.fill();
+  }
+  // foreground snow
+  sx.fillStyle = "#f4f8ff"; sx.beginPath(); sx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 20) sx.lineTo(x, H * .86 + Math.sin(x * .005) * 12);
+  sx.lineTo(W, H); sx.fill();
+  // snowfall
+  sx.fillStyle = "#fff";
+  for (const f of flakes) {
+    f.y += f.v; f.x += Math.sin(t * .001 + f.p) * .5 + .15;
+    if (f.y > H) { f.y = -5; f.x = R(0, W); } if (f.x > W) f.x = 0;
+    sx.globalAlpha = .5 + f.r / 7; sx.beginPath(); sx.arc(f.x, f.y, f.r, 0, 6.28); sx.fill();
+  }
+  sx.globalAlpha = 1;
+}
+
+/* ---- SMEG kettles ---- */
+const KCOL = [["#f7efd8", "#e6d9b4"], ["#9fd8d0", "#6fbab0"], ["#e8403e", "#b32424"], ["#f4a9b8", "#e07a92"], ["#fbe27a", "#e3bd3a"], ["#8fc2ee", "#5b97cf"], ["#222", "#000"], ["#fff", "#d9dde4"], ["#4fa070", "#2d7a4f"]];
+function kettleSVG([c1, c2]) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 190">
+  <defs><linearGradient id="b" x1="0" x2="1"><stop offset="0" stop-color="${c2}"/><stop offset=".35" stop-color="${c1}"/><stop offset=".7" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
+  <linearGradient id="c" x1="0" x2="1"><stop offset="0" stop-color="#9aa0a8"/><stop offset=".4" stop-color="#f4f6f8"/><stop offset="1" stop-color="#8a9098"/></linearGradient></defs>
+  <path d="M152 52 C196 50 196 118 150 126" fill="none" stroke="#1a1a1a" stroke-width="11" stroke-linecap="round"/>
+  <path d="M46 60 L10 38 Q4 36 8 44 L16 52 L46 78 Z" fill="url(#b)"/>
+  <path d="M42 54 L8 36" stroke="#cfd3d8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M48 38 Q100 14 152 38 L158 150 Q100 162 42 150 Z" fill="url(#b)"/>
+  <ellipse cx="100" cy="40" rx="50" ry="13" fill="url(#c)"/>
+  <ellipse cx="100" cy="36" rx="30" ry="8" fill="${c1}"/>
+  <rect x="94" y="14" width="12" height="14" rx="3" fill="#161616"/>
+  <ellipse cx="100" cy="14" rx="14" ry="6" fill="#222"/>
+  <path d="M40 146 Q100 160 160 146 L164 164 Q100 180 36 164 Z" fill="url(#c)"/>
+  <path d="M44 150 Q100 162 156 150" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
+  <path d="M58 56 Q64 100 60 140" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="7" stroke-linecap="round"/>
+  <text x="100" y="118" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="22" fill="${c1 === "#222" ? "#ddd" : "#8a8f98"}">smeg</text>
+  </svg>`;
+}
+const kImgs = KCOL.map(c => { const i = new Image(); i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(kettleSVG(c)); return i; });
+let kettles = [], opened = false, rainLeft = 0, last = 0;
+const MAXK = 170;
+
+function spawn(x, y, vx, vy, burst) {
+  if (kettles.length >= MAXK) return;
+  const sz = R(.7, 1.15) * Math.min(120, Math.max(70, W * .13));
+  kettles.push({ x, y, vx, vy, a: R(-.5, .5), va: R(-.12, .12), sz, img: kImgs[kettles.length % kImgs.length], rest: false, floor: H - R(16, 46) - Math.random() * Math.random() * H * .16, born: performance.now(), burst });
+}
+function stepKettles(dt) {
+  fc.clearRect(0, 0, W, H);
+  for (const k of kettles) {
+    if (!k.rest) {
+      k.vy += .55 * dt; k.x += k.vx * dt; k.y += k.vy * dt; k.a += k.va * dt;
+      if (k.x < k.sz * .4) { k.x = k.sz * .4; k.vx *= -.6; } if (k.x > W - k.sz * .4) { k.x = W - k.sz * .4; k.vx *= -.6; }
+      if (k.y > k.floor) {
+        k.y = k.floor; k.vy *= -.42; k.vx *= .7; k.va *= .6;
+        if (Math.abs(k.vy) < 2.2) { k.rest = true; k.a *= .3; }
+      }
+    }
+    if (k.img.complete) {
+      fc.save(); fc.translate(k.x, k.y); fc.rotate(k.a);
+      fc.shadowColor = "rgba(0,0,0,.35)"; fc.shadowBlur = 8; fc.shadowOffsetY = 3;
+      fc.drawImage(k.img, -k.sz / 2, -k.sz * .95, k.sz, k.sz * .95); fc.restore();
+    }
+  }
+}
+
+function openGift() {
+  if (opened) return; opened = true;
+  gift.classList.add("open");
+  document.getElementById("hint").style.opacity = 0;
+  const r = gift.getBoundingClientRect(), gx = r.left + r.width / 2, gy = r.top + r.height * .3;
+  // fountain out of the box
+  let n = 0;
+  const f = setInterval(() => {
+    for (let i = 0; i < 3; i++) spawn(gx + R(-20, 20), gy, R(-9, 9), R(-24, -14), true);
+    if (++n > 14) clearInterval(f);
+  }, 90);
+  // then a long rain
+  setTimeout(() => { rainLeft = MAXK; }, 1000);
+  setTimeout(() => document.getElementById("wish").classList.add("show"), 3500);
+}
+const gift = document.getElementById("gift");
+gift.addEventListener("click", openGift);
+
+let rainAcc = 0;
+function frame(t) {
+  const dt = Math.min((t - last) / 16.7 || 1, 3); last = t;
+  drawScene(t);
+  if (rainLeft > 0 && kettles.length < MAXK) {
+    rainAcc += dt;
+    if (rainAcc > 3.2) { rainAcc = 0; rainLeft--; spawn(R(0, W), -60, R(-1.5, 1.5), R(2, 6), false); }
+  }
+  stepKettles(dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
