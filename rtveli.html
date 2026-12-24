@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>რთველი</title>
+<style>
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#2a1a3a; font-family:"Segoe UI","Noto Sans Georgian",system-ui,sans-serif;
+    -webkit-tap-highlight-color:transparent; user-select:none; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:manipulation; }
+  .back { position:fixed; top:10px; left:12px; z-index:6; color:#ffe2a8; text-decoration:none; padding:6px 4px; text-shadow:0 0 8px #000; }
+  .top { position:fixed; top:7%; left:0; right:0; z-index:5; text-align:center; pointer-events:none; padding:0 12px; }
+  h1 { margin:0; color:#fff3d6; font-size:clamp(1.7rem,7vw,3.3rem); line-height:1.15;
+    text-shadow:0 0 22px rgba(255,170,90,.85),0 2px 6px rgba(80,10,50,.9); animation:glow 3s ease-in-out infinite alternate; }
+  #count { display:inline-block; margin-top:12px; padding:5px 14px; border-radius:999px; font-size:1rem; color:#fff;
+    background:rgba(60,15,50,.45); border:1px solid rgba(255,214,150,.55); backdrop-filter:blur(3px); }
+  #hint { margin-top:10px; color:#fff; font-size:1.05rem; text-shadow:0 0 10px #000,0 1px 3px #000; animation:pulse 1.6s infinite; }
+  #hint.done { animation:none; font-size:1.25rem; color:#ffe7b0; }
+  @keyframes glow { to { text-shadow:0 0 38px rgba(255,170,90,1),0 2px 6px rgba(80,10,50,.9); } }
+  @keyframes pulse { 50% { opacity:.45; } }
+</style>
+</head>
+<body>
+<a class="back" href="index.html">← კალენდარში</a>
+<canvas id="c"></canvas>
+<div class="top">
+  <h1>🍇 შენ ხომ რთველი ხარ 🍇</h1>
+  <div id="count">🧺 0 / 12</div>
+  <div id="hint">აბა დაკრიფეო 🍇</div>
+</div>
+
+<script>
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const countEl = document.getElementById("count"), hintEl = document.getElementById("hint");
+const R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
+const TAU = Math.PI * 2, GOAL = 12;
+
+const ROWS = [{ f:.505, s:.2 }, { f:.55, s:.28 }, { f:.605, s:.4 }, { f:.675, s:.58 }, { f:.775, s:.82 }, { f:.905, s:1.12 }];
+const HILL = ["#b39b68", "#9f8856", "#887447", "#71613a", "#5b4d2d", "#473b22"];
+const FOL  = ["#4e7428", "#5f8530", "#709437", "#86a03c", "#a59a36", "#b9852f", "#a2562a", "#3f6422"];
+const SAP  = ["#2a0b33", "#3a1146", "#4b1858", "#5c216a", "#6b2a75"];
+const RKA  = ["#9aa13a", "#adb247", "#c0c257", "#d2cc66"];
+
+const LEAF = new Path2D();
+for (let i = 0; i <= 50; i++) {
+  const a = i / 50 * TAU - Math.PI / 2, r = 10 * (.68 + .32 * Math.cos(5 * (a + Math.PI / 2)));
+  i ? LEAF.lineTo(Math.cos(a) * r, Math.sin(a) * r) : LEAF.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+}
+LEAF.closePath();
+
+let W, H, DPR, U, bg, layers = [], rows = [], vignette;
+let leaves = [], dust = [], flyers = [], drops = [], heap = [], basket = {}, birds = null, nextBirds = 3000;
+let picked = 0;
+
+function mk() {
+  const c = document.createElement("canvas"); c.width = W * DPR; c.height = H * DPR;
+  const g = c.getContext("2d"); g.setTransform(DPR, 0, 0, DPR, 0, 0); return [c, g];
+}
+function gy(k, x) {
+  const s = ROWS[k].s;
+  return H * ROWS[k].f + Math.sin(x * .0021 / (.4 + s) + k * 1.7) * 14 * s * U + Math.sin(x * .007 + k) * 4 * s * U;
+}
+
+/* ---------- ყურძნის მტევანი ---------- */
+function makeCluster(x, y, s) {
+  const green = Math.random() < .28, pal = green ? RKA : SAP, berries = [];
+  [4, 5, 5, 4, 3, 2, 1].forEach((n, i) => {
+    for (let j = 0; j < n; j++)
+      berries.push({ dx:(j - (n - 1) / 2) * 7.2 + R(-1.2, 1.2) + Math.sin(i * 1.3) * 1.5, dy:i * 6.6 + R(-1, 1), r:R(3.8, 4.7), c:pick(pal) });
+  });
+  berries.sort(() => Math.random() - .5);
+  return { x, y, s, sz:R(.85, 1.15), ph:R(0, TAU), green, berries, picked:false, grow:1, regrow:0 };
+}
+function drawCluster(g, c, x, y, sc, rot = 0) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(sc, sc);
+  g.strokeStyle = "#5a3d22"; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -8); g.quadraticCurveTo(3, -4, 0, 2); g.stroke();
+  if (sc > .4) {
+    g.save(); g.translate(6, -6); g.rotate(-.6); g.scale(.6, .6);
+    g.fillStyle = c.green ? "#7f9c36" : "#5f852c"; g.fill(LEAF); g.restore();
+  }
+  for (const b of c.berries) { g.fillStyle = b.c; g.beginPath(); g.arc(b.dx, b.dy + 4, b.r, 0, TAU); g.fill(); }
+  if (sc > .3) {
+    g.fillStyle = c.green ? "rgba(255,255,215,.5)" : "rgba(225,195,255,.38)";
+    for (const b of c.berries) { g.beginPath(); g.arc(b.dx - b.r * .35, b.dy + 4 - b.r * .35, b.r * .3, 0, TAU); g.fill(); }
+  }
+  g.restore();
+}
+
+/* ---------- ვენახის რიგები ---------- */
+function buildRow(k) {
+  const s = ROWS[k].s * U, row = { k, s, leaves:[], posts:[], trunks:[], clusters:[] };
+  for (let x = -40; x < W + 40; x += R(5, 9) * s) {
+    const w = gy(k, x) - 64 * s;
+    row.leaves.push({ x, y:w + R(-17, 10) * s, r:R(9, 16) * s, c:pick(FOL) });
+  }
+  for (let x = R(0, 60) * s; x < W + 60; x += R(85, 105) * s) row.posts.push(x);
+  for (let x = R(5, 25) * s; x < W + 20; x += R(30, 46) * s) row.trunks.push(x);
+  for (let x = R(10, 40) * s; x < W; x += R(46, 88) * s) row.clusters.push(makeCluster(x, gy(k, x) - 52 * s + R(0, 6) * s, ROWS[k].s));
+  return row;
+}
+function line(g, k, off) {
+  g.beginPath();
+  for (let x = -10; x <= W + 20; x += 12) { const y = gy(k, x) + off; x === -10 ? g.moveTo(x, y) : g.lineTo(x, y); }
+}
+function drawChurch(g, x, y, c) {
+  g.fillStyle = "#4a2c3c";
+  for (const [dx, h] of [[-46, 46], [-36, 36], [40, 42]]) {          // კვიპაროსები
+    g.beginPath(); g.ellipse(x + dx * c, y - h * c / 2, 4.5 * c, h * c / 2, 0, 0, TAU); g.fill();
+  }
+  g.fillRect(x - 22 * c, y - 26 * c, 44 * c, 28 * c);
+  g.beginPath(); g.moveTo(x - 25 * c, y - 25 * c); g.lineTo(x, y - 37 * c); g.lineTo(x + 25 * c, y - 25 * c); g.fill();
+  g.fillRect(x - 7 * c, y - 47 * c, 14 * c, 18 * c);
+  g.beginPath(); g.moveTo(x - 9 * c, y - 46 * c); g.lineTo(x, y - 62 * c); g.lineTo(x + 9 * c, y - 46 * c); g.fill();
+  g.strokeStyle = "#4a2c3c"; g.lineWidth = 1.6 * c;
+  g.beginPath(); g.moveTo(x, y - 61 * c); g.lineTo(x, y - 71 * c); g.moveTo(x - 3.5 * c, y - 67 * c); g.lineTo(x + 3.5 * c, y - 67 * c); g.stroke();
+  g.fillStyle = "rgba(255,200,110,.75)"; g.fillRect(x - 2 * c, y - 42 * c, 4 * c, 7 * c);
+}
+function drawRowStatic(g, row, withClusters) {
+  const { k, s } = row;
+  const hg = g.createLinearGradient(0, H * ROWS[k].f - 20 * s, 0, H);
+  hg.addColorStop(0, HILL[k]); hg.addColorStop(1, "#2e2416");
+  g.fillStyle = hg; line(g, k, 0); g.lineTo(W + 20, H + 10); g.lineTo(-10, H + 10); g.fill();
+  if (k === 0) drawChurch(g, W * .74, gy(0, W * .74) - 6 * U, U * .95);
+  g.strokeStyle = "rgba(40,25,10,.28)"; g.lineWidth = 7 * s; line(g, k, 3 * s); g.stroke();
+  g.strokeStyle = "#4a3220"; g.lineWidth = 3.2 * s; g.lineCap = "round";
+  for (const x of row.trunks) { const y = gy(k, x); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 7 * s, y - 30 * s, x, y - 60 * s); g.stroke(); }
+  g.strokeStyle = "#6b4a2a"; g.lineWidth = 3.4 * s;
+  for (const x of row.posts) { const y = gy(k, x); g.beginPath(); g.moveTo(x, y + 2 * s); g.lineTo(x, y - 78 * s); g.stroke(); }
+  g.strokeStyle = "rgba(225,212,190,.5)"; g.lineWidth = Math.max(.5, s); line(g, k, -66 * s); g.stroke();
+  g.fillStyle = "rgba(28,40,14,.55)";
+  for (const l of row.leaves) { g.beginPath(); g.arc(l.x, l.y + 4 * s, l.r, 0, TAU); g.fill(); }
+  for (const l of row.leaves) { g.fillStyle = l.c; g.beginPath(); g.arc(l.x, l.y, l.r, 0, TAU); g.fill(); }
+  g.fillStyle = "rgba(255,215,140,.18)";
+  for (const l of row.leaves) if (l.x % 3 < 1.4) { g.beginPath(); g.arc(l.x - l.r * .3, l.y - l.r * .35, l.r * .55, 0, TAU); g.fill(); }
+  if (withClusters) for (const c of row.clusters) drawCluster(g, c, c.x, c.y, c.s * U * c.sz);
+}
+function haze(g, a) {
+  const hz = g.createLinearGradient(0, H * .3, 0, H * .72);
+  hz.addColorStop(0, "rgba(255,185,140,0)"); hz.addColorStop(.4, `rgba(255,185,140,${a})`); hz.addColorStop(1, "rgba(255,185,140,0)");
+  g.fillStyle = hz; g.fillRect(0, 0, W, H);
+}
+function mountains(g, base, top, rough, col, snow) {
+  const mg = g.createLinearGradient(0, top, 0, base);
+  if (snow) { mg.addColorStop(0, "#fde8e2"); mg.addColorStop(.18, "#f2cfd2"); mg.addColorStop(.32, col); }
+  else mg.addColorStop(0, col);
+  mg.addColorStop(1, col);
+  g.fillStyle = mg; g.beginPath(); g.moveTo(0, base);
+  const p1 = R(0, 6), p2 = R(0, 6);
+  for (let x = 0; x <= W + 20; x += 14) {
+    const n = (Math.sin(x * .004 + p1) * .5 + .5) * .7 + (Math.sin(x * .011 + p2) * .5 + .5) * .3;
+    g.lineTo(x, base - (base - top) * n + R(-rough, rough));
+  }
+  g.lineTo(W, base + 40); g.lineTo(0, base + 40); g.fill();
+}
+
+/* ---------- ფონის აწყობა ---------- */
+function bake() {
+  let g; [bg, g] = mk();
+  const sk = g.createLinearGradient(0, 0, 0, H * .55);
+  sk.addColorStop(0, "#3b2a6b"); sk.addColorStop(.35, "#b4527a"); sk.addColorStop(.68, "#f08a5d"); sk.addColorStop(1, "#ffd08a");
+  g.fillStyle = sk; g.fillRect(0, 0, W, H);
+  const sx = W * .3, sy = H * .41, sr = Math.min(W, H) * .07;
+  const glow = g.createRadialGradient(sx, sy, sr * .4, sx, sy, sr * 7);
+  glow.addColorStop(0, "rgba(255,240,190,.85)"); glow.addColorStop(.25, "rgba(255,200,120,.35)"); glow.addColorStop(1, "rgba(255,170,110,0)");
+  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#fff1c4"; g.beginPath(); g.arc(sx, sy, sr, 0, TAU); g.fill();
+  mountains(g, H * .47, H * .25, 4, "#b27a95", true);
+  haze(g, .18);
+  mountains(g, H * .5, H * .37, 2, "#8a5670", false);
+  rows = ROWS.map((_, k) => buildRow(k));
+  for (let k = 0; k < 3; k++) { haze(g, .16); drawRowStatic(g, rows[k], true); }
+  haze(g, .1);
+  layers = [];
+  for (let k = 3; k < 6; k++) { const [c, lg] = mk(); drawRowStatic(lg, rows[k], false); layers[k] = c; }
+}
+
+function resize() {
+  DPR = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  U = Math.max(.55, Math.min(1.3, Math.min(W, H) / 750));
+  bake();
+  const B = Math.min(250, W * .48);
+  basket = { cx:W / 2, B, yT:H - 8 - B * .42, yb:H - 6 };
+  heap = [];
+  for (let i = 0; i < 130; i++) {
+    let x, y; do { x = R(-1, 1); y = R(-1, .35); } while (x * x + (y < 0 ? y * y : 0) > 1);
+    heap.push({ x:basket.cx + x * B * .43, y:basket.yT + y * B * .22, r:R(5, 7) * B / 250, c:Math.random() < .28 ? pick(RKA) : pick(SAP) });
+  }
+  heap.sort((a, b) => b.y - a.y);
+  leaves = Array.from({ length:Math.round(W / 45) + 8 }, () => newLeaf(true));
+  dust = Array.from({ length:55 }, () => ({ x:R(0, W), y:R(0, H), r:R(.8, 2.4), v:R(.1, .35), ph:R(0, TAU) }));
+  vignette = ctx.createRadialGradient(W / 2, H * .45, Math.min(W, H) * .35, W / 2, H * .5, Math.max(W, H) * .8);
+  vignette.addColorStop(0, "rgba(30,10,30,0)"); vignette.addColorStop(1, "rgba(30,10,30,.45)");
+}
+function newLeaf(anywhere) {
+  return { x:R(-40, W), y:anywhere ? R(-H, H) : R(-80, -20), vx:R(.2, .9), vy:R(.5, 1.2), rot:R(0, TAU), vr:R(-.03, .03),
+           size:R(6, 12) * U, ph:R(0, TAU), c:pick(["#c9862e", "#d6a238", "#b0462a", "#e0b84a", "#8c9a34", "#a8572a"]) };
+}
+
+/* ---------- კალათა ---------- */
+function drawBasket() {
+  const { cx, B, yT, yb } = basket, ry = B * .09, bw = B * .37;
+  ctx.fillStyle = "rgba(20,10,5,.4)"; ctx.beginPath(); ctx.ellipse(cx, yb, B * .45, B * .05, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = "#33200e"; ctx.beginPath(); ctx.ellipse(cx, yT, B / 2, ry, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = "#9c6a35"; ctx.lineWidth = B * .035; ctx.beginPath(); ctx.ellipse(cx, yT, B / 2, ry, 0, Math.PI, TAU); ctx.stroke();
+  const n = Math.round(heap.length * Math.min(1, picked / GOAL));
+  for (let i = 0; i < n; i++) { const b = heap[i]; ctx.fillStyle = b.c; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = "rgba(235,205,255,.35)";
+  for (let i = 0; i < n; i++) { const b = heap[i]; ctx.beginPath(); ctx.arc(b.x - b.r * .35, b.y - b.r * .35, b.r * .3, 0, TAU); ctx.fill(); }
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(cx - B / 2, yT); ctx.ellipse(cx, yT, B / 2, ry, 0, Math.PI, 0, true);
+  ctx.quadraticCurveTo(cx + B * .47, yb - B * .1, cx + bw, yb); ctx.lineTo(cx - bw, yb);
+  ctx.quadraticCurveTo(cx - B * .47, yb - B * .1, cx - B / 2, yT); ctx.closePath();
+  const bgr = ctx.createLinearGradient(cx - B / 2, 0, cx + B / 2, 0);
+  bgr.addColorStop(0, "#5e3a1a"); bgr.addColorStop(.38, "#b98445"); bgr.addColorStop(.7, "#8a5a2c"); bgr.addColorStop(1, "#4a2e14");
+  ctx.fillStyle = bgr; ctx.fill(); ctx.clip();
+  ctx.lineWidth = B * .018; ctx.setLineDash([B * .055, B * .03]);
+  for (let j = 0, y = yT + ry; y < yb; j++, y += B * .055) {
+    ctx.lineDashOffset = j % 2 ? B * .042 : 0;
+    ctx.strokeStyle = "rgba(55,32,12,.55)"; ctx.beginPath(); ctx.ellipse(cx, y - ry * .6, B / 2, ry, 0, 0, Math.PI); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,225,165,.16)"; ctx.beginPath(); ctx.ellipse(cx, y - ry * .6 - B * .008, B / 2, ry, 0, 0, Math.PI); ctx.stroke();
+  }
+  ctx.setLineDash([]); ctx.strokeStyle = "rgba(50,28,10,.35)"; ctx.lineWidth = B * .01;
+  for (let i = -4; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(cx + i * B * .11, yT + ry); ctx.lineTo(cx + i * bw * .22, yb); ctx.stroke(); }
+  ctx.restore();
+  ctx.strokeStyle = "#c48d4c"; ctx.lineWidth = B * .04; ctx.beginPath(); ctx.ellipse(cx, yT, B / 2, ry, 0, 0, Math.PI); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,230,170,.35)"; ctx.lineWidth = B * .01; ctx.beginPath(); ctx.ellipse(cx, yT - B * .008, B / 2, ry, 0, .2, Math.PI - .2); ctx.stroke();
+}
+
+/* ---------- ჩიტები, სხივები, ნაწილაკები ---------- */
+function drawBirds(t) {
+  if (!birds) { if (t > nextBirds) birds = { x:-60, y:R(H * .12, H * .3), v:R(.7, 1.1), f:Array.from({ length:5 }, (_, i) => ({ dx:-i * 22 - R(0, 10), dy:(i % 2 ? 1 : -1) * i * 7, ph:R(0, 6) })) }; else return; }
+  birds.x += birds.v * U * 1.4;
+  ctx.strokeStyle = "rgba(60,25,50,.7)"; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+  for (const b of birds.f) {
+    const x = birds.x + b.dx * U, y = birds.y + b.dy * U + Math.sin(t * .002 + b.ph) * 3, w = 7 * U, fl = Math.sin(t * .012 + b.ph) * 4 * U;
+    ctx.beginPath(); ctx.moveTo(x - w, y - fl); ctx.quadraticCurveTo(x - w / 2, y - 3 * U, x, y); ctx.quadraticCurveTo(x + w / 2, y - 3 * U, x + w, y - fl); ctx.stroke();
+  }
+  if (birds.x > W + 160) { birds = null; nextBirds = t + R(9000, 15000); }
+}
+function drawRays(t) {
+  const sx = W * .3, sy = H * .41;
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.translate(sx, sy); ctx.rotate(t * .00003);
+  for (let i = 0; i < 9; i++) {
+    const a = i / 9 * TAU, w = .07 + .03 * Math.sin(t * .0007 + i);
+    ctx.fillStyle = `rgba(255,215,150,${.035 + .02 * Math.sin(t * .001 + i * 2)})`;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, Math.max(W, H), a, a + w); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawLeaf(l) {
+  ctx.save(); ctx.translate(l.x, l.y); ctx.rotate(l.rot);
+  ctx.scale(l.size / 10 * Math.cos(l.ph), l.size / 10); ctx.fillStyle = l.c; ctx.fill(LEAF);
+  ctx.strokeStyle = "rgba(80,40,10,.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, -6); ctx.stroke();
+  ctx.restore();
+}
+
+/* ---------- კრეფა ---------- */
+const sway = (c, t) => Math.sin(t * .0016 + c.ph);
+function hit(px, py, t) {
+  const { cx, B, yT } = basket;
+  if (Math.abs(px - cx) < B / 2 && py > yT - B * .12) return null;
+  for (let k = 5; k >= 3; k--) {
+    if (k < 5 && py > gy(k + 1, px) - 70 * ROWS[k + 1].s * U) continue;
+    let best = null, bd = 1e9;
+    for (const c of rows[k].clusters) {
+      if (c.picked || c.grow < .8) continue;
+      const sc = c.s * U * c.sz, x = c.x + sway(c, t) * 2 * sc, y = c.y + 24 * sc, d = Math.hypot(px - x, py - y);
+      if (d < 30 * sc + 12 && d < bd) { bd = d; best = c; }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+cv.addEventListener("pointermove", e => { cv.style.cursor = hit(e.clientX, e.clientY, performance.now()) ? "pointer" : "default"; });
+cv.addEventListener("pointerdown", e => {
+  const t = performance.now(), c = hit(e.clientX, e.clientY, t);
+  if (!c) return;
+  const sc = c.s * U * c.sz;
+  c.picked = true; c.regrow = t + 9000;
+  flyers.push({ c, x0:c.x + sway(c, t) * 2 * sc, y0:c.y, x1:basket.cx + R(-.2, .2) * basket.B, y1:basket.yT - basket.B * .12,
+                t0:t, dur:850, sc0:sc, sc1:Math.max(.5, basket.B / 260), spin:R(-1.2, 1.2) });
+  if (picked < GOAL) hintEl.style.opacity = "0";
+});
+function land(f) {
+  picked++;
+  const { x1, y1 } = f, pal = f.c.green ? RKA : SAP;
+  for (let i = 0; i < 14; i++) drops.push({ x:x1, y:y1, vx:R(-2.2, 2.2), vy:R(-4, -1.5), r:R(1.5, 3.2) * U, life:1, c:pick(pal) });
+  countEl.textContent = picked >= GOAL ? "🧺 სავსეა! 🍇" : `🧺 ${picked} / ${GOAL}`;
+  if (picked === GOAL) {
+    for (let i = 0; i < 110; i++) {
+      const a = R(-Math.PI * .95, -Math.PI * .05), v = R(4, 11);
+      drops.push({ x:basket.cx + R(-.3, .3) * basket.B, y:basket.yT, vx:Math.cos(a) * v, vy:Math.sin(a) * v, r:R(3, 6) * U, life:1.6, c:Math.random() < .3 ? pick(RKA) : pick(SAP) });
+    }
+    hintEl.textContent = "🍷 რთველი ხარ რააა! 🍷";
+    hintEl.className = "done"; hintEl.style.opacity = "1";
+  }
+}
+
+/* ---------- ციკლი ---------- */
+function frame(t) {
+  ctx.drawImage(bg, 0, 0, W, H);
+  drawRays(t);
+  drawBirds(t);
+  for (let k = 3; k < 6; k++) {
+    ctx.drawImage(layers[k], 0, 0, W, H);
+    for (const c of rows[k].clusters) {
+      if (c.picked) { if (t > c.regrow) { c.picked = false; c.grow = 0; } else continue; }
+      if (c.grow < 1) c.grow = Math.min(1, c.grow + .015);
+      const sc = c.s * U * c.sz, sw = sway(c, t);
+      ctx.globalAlpha = c.grow;
+      drawCluster(ctx, c, c.x + sw * 2 * sc, c.y, sc * (.4 + .6 * c.grow), sw * .06);
+      ctx.globalAlpha = 1;
+    }
+  }
+  drawBasket();
+  for (let i = flyers.length - 1; i >= 0; i--) {
+    const f = flyers[i], u = Math.min(1, (t - f.t0) / f.dur), e = u * u * (3 - 2 * u);
+    const x = f.x0 + (f.x1 - f.x0) * e, y = f.y0 + (f.y1 - f.y0) * e - Math.sin(Math.PI * u) * H * .16;
+    drawCluster(ctx, f.c, x, y, f.sc0 + (f.sc1 - f.sc0) * e, f.spin * Math.sin(Math.PI * u));
+    if (u >= 1) { flyers.splice(i, 1); land(f); }
+  }
+  for (let i = drops.length - 1; i >= 0; i--) {
+    const d = drops[i]; d.x += d.vx; d.y += d.vy; d.vy += .18; d.life -= .02;
+    if (d.life <= 0 || d.y > H + 20) { drops.splice(i, 1); continue; }
+    ctx.globalAlpha = Math.min(1, d.life); ctx.fillStyle = d.c; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < leaves.length; i++) {
+    const l = leaves[i];
+    l.x += l.vx + Math.sin(t * .001 + l.ph) * .6; l.y += l.vy; l.rot += l.vr; l.ph += .03;
+    if (l.y > H + 30 || l.x > W + 40) leaves[i] = newLeaf(false);
+    drawLeaf(l);
+  }
+  ctx.globalCompositeOperation = "lighter";
+  for (const p of dust) {
+    p.y -= p.v; p.x += Math.sin(t * .0008 + p.ph) * .25;
+    if (p.y < -5) { p.y = H + 5; p.x = R(0, W); }
+    ctx.fillStyle = `rgba(255,215,140,${.25 + .35 * Math.abs(Math.sin(t * .0015 + p.ph))})`;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();
+  }
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = vignette; ctx.fillRect(0, 0, W, H);
+  requestAnimationFrame(frame);
+}
+resize(); addEventListener("resize", resize);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

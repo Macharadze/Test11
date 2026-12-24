@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ka"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>xmas_tree.js</title>
+<!--
+  Source: https://github.com/alpersahin13/ascii-art (MIT License, Copyright (c) 2026 Alper Şahin)
+  xmas_tree.js - an ASCII Christmas tree that writes its own code.
+  Every pixel is a text character: tree, lights, presents, star, snow, and the 2027 in the sky.
+  No images, no video, no libraries. Plain Canvas 2D.
+
+  Run:    open this file in Chrome, Edge or Safari. Click to replay.
+  Yours:  ?year=2028&msg=happy new year, Ada!  changes the year in the sky and the last line.
+  Freeze: add ?t=14 to the URL to stop at second 14.
+  Record: ?render turns the clock off; call renderAt(seconds) yourself.
+
+  The six "steps" (trunk, branches, garland, ornaments, star, wish) are the scene.
+  The code panel at the bottom types out the real source of the step that is running.
+-->
+<style>
+html,body{margin:0;height:100%;background:#05070c;overflow:hidden}
+canvas{position:absolute;cursor:pointer}
+.back{position:fixed;bottom:10px;left:12px;background:rgba(0,0,0,.45);border-radius:8px;z-index:5;color:#ffd98a;text-decoration:none;padding:6px 4px;font-family:"Segoe UI","Noto Sans Georgian",system-ui,sans-serif;text-shadow:0 0 8px #000}
+</style></head>
+<body><a class="back" href="index.html">← კალენდარში</a><canvas id="c" width="1080" height="1920"></canvas>
+<script id="main">
+// ---------- make it yours: edit these, or pass ?year=...&msg=... in the link ----------
+const q=new URLSearchParams(location.search);
+const YEAR_TEXT=(q.get('year')||'2027').trim().slice(0,4)||'2027';  // up to 4 characters
+const MESSAGE=(q.get('msg')||'გილოცავ ახალ წელს, თამარა!').slice(0,48);          // typed at the very end
+
+// ---------- layout ----------
+const W=1080,H=1920,CW=12,CH=20,COLS=90,ROWS=56;
+const SY=150,SH=ROWS*CH,PY=SY+SH;           // header | scene | code panel
+const CX=45,TOP=19,BASE=49,GROUND=52;       // tree tip, lowest branch, snow line
+const TIERS=[[19,27,1,9],[24,35,4,16],[31,43,7,22],[38,49,10,28]];
+const MONO="'JetBrains Mono','Cascadia Code',Menlo,Consolas,monospace";
+const WISH_AT=12.8,END=19.5;
+
+const cv=document.getElementById('c'),cx=cv.getContext('2d');
+const sc=document.createElement('canvas'),gc=document.createElement('canvas');
+sc.width=gc.width=W;sc.height=gc.height=SH;
+const sx=sc.getContext('2d'),gx=gc.getContext('2d');
+
+// ---------- helpers ----------
+function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash(x,y){let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)|0;
+  h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296}
+const clamp=v=>v<0?0:v>1?1:v, ease=p=>1-Math.pow(1-p,3);
+function bounce(p){const n=7.5625,d=2.75;
+  if(p<1/d)return n*p*p;if(p<2/d)return n*(p-=1.5/d)*p+.75;
+  if(p<2.5/d)return n*(p-=2.25/d)*p+.9375;return n*(p-=2.625/d)*p+.984375}
+function dir(a){a=((a%Math.PI)+Math.PI)%Math.PI;
+  return a<.39||a>2.75?'-':a<1.18?'\\':a<1.96?'|':'/'}
+const half=y=>Math.max(-1,...TIERS.map(([a,b,w0,w1])=>
+  y<a||y>b?-1:Math.round(w0+(w1-w0)*(y-a)/(b-a))));
+
+// ---------- the character grid ----------
+const N=COLS*ROWS,CHR=new Array(N),R=new Float32Array(N),G=new Float32Array(N),B=new Float32Array(N);
+const LIGHTS=[];
+function put(x,y,ch,r,g,b){x=Math.round(x);y=Math.round(y);
+  if(x<0||y<0||x>=COLS||y>=ROWS)return;const k=y*COLS+x;CHR[k]=ch;R[k]=r;G[k]=g;B[k]=b}
+function light(x,y,r,g,b,rad=3){LIGHTS.push({x:Math.round(x),y:Math.round(y),r,g,b,rad})}
+function shine(){                     // lights tint the characters around them
+  for(const L of LIGHTS)for(let dy=-L.rad;dy<=L.rad;dy++)for(let dx=-2*L.rad;dx<=2*L.rad;dx++){
+    const x=L.x+dx,y=L.y+dy;if(x<0||y<0||x>=COLS||y>=ROWS)continue;
+    const k=y*COLS+x,d=Math.hypot(dx/2,dy);if(!CHR[k]||!d||d>L.rad)continue;
+    const f=Math.pow(1-d/L.rad,2)*.45;R[k]+=L.r*f;G[k]+=L.g*f;B[k]+=L.b*f}}
+
+// ---------- precomputed scene data ----------
+const PATH=[];{const seen=new Set();               // the garland: a spiral, front side only
+  for(let s=0;s<=1;s+=.0004){const y=Math.round(TOP+2+s*(BASE-TOP-3)),ph=s*Math.PI*9;
+    if(Math.cos(ph)<0)continue;const x=Math.round(CX+Math.sin(ph)*half(y)*.82),k=x+','+y;
+    if(!seen.has(k)){seen.add(k);PATH.push({x,y})}}
+  PATH.forEach((p,i)=>p.bulb=i%3===0)}
+const BULB=[[1.7,.25,.2],[1.7,1.25,.35],[.45,.75,1.8],[1.5,1.5,1.35]];
+const NBULB=PATH.filter(p=>p.bulb).length;
+
+const BAUBLES=[];{const r=rng(7),busy=new Set();PATH.forEach(p=>{for(let d=-1;d<=1;d++)busy.add((p.x+d)+','+p.y)});
+  const COL=[[1.6,.18,.22],[1.6,1.15,.3],[.9,.95,1.5]];
+  for(let n=0;BAUBLES.length<14&&n<5000;n++){
+    const y=TOP+5+(r()*(BASE-TOP-6)|0),w=half(y)-2;if(w<2)continue;
+    const x=CX+Math.round((r()*2-1)*w);
+    if(busy.has(x+','+y)||BAUBLES.some(b=>Math.abs(b.x-x)<5&&Math.abs(b.y-y)<3))continue;
+    BAUBLES.push({x,y,ch:BAUBLES.length%2?'@':'O',c:COL[BAUBLES.length%3]})}}
+
+const GIFTS=[{x:CX-21,w:7,h:3,c:[1.3,.22,.28]},{x:CX-12,w:5,h:2,c:[.35,.65,1.4]},
+             {x:CX+9,w:6,h:3,c:[1.3,1,.3]},{x:CX+17,w:7,h:2,c:[.95,.95,1.05]}];
+
+const FLAKES=[];{const r=rng(2027);
+  for(let i=0;i<420;i++)FLAKES.push({x0:r()*COLS,y0:r()*(GROUND+3),v:2+r()*3.5,
+    w:.5+r(),ph:r()*6.28,front:r()<.3,big:r()<.3})}
+const YEAR=[];{                                    // the cells that spell the year
+  const c=document.createElement('canvas');c.width=W;c.height=240;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.font='900 200px Arial,Helvetica,sans-serif';
+  x.textAlign='center';x.textBaseline='middle';x.fillText(YEAR_TEXT,W/2,128,W-60);
+  const d=x.getImageData(0,0,W,240).data,cells=[];
+  for(let r=0;r<12;r++)for(let q=0;q<COLS;q++)
+    if(d[((r*CH+CH/2|0)*W+(q*CW+CW/2|0))*4+3]>120)cells.push([q,r+1]);
+  const r=rng(99),pool=FLAKES.slice().sort(()=>r()-.5);
+  cells.slice(0,pool.length).forEach(([q,y],i)=>{const f=pool[i];f.tx=q;f.ty=y;f.delay=q/COLS*.9+r()*.5;YEAR.push(f)})}
+
+// ---------- background ----------
+function fall(f,T){
+  const span=GROUND+3,y=((f.y0+f.v*T)%span+span)%span-3;
+  const x=((f.x0+T*.8+Math.sin(T*f.w+f.ph)*1.6)%COLS+COLS)%COLS;
+  return [x,y]}
+function sky(T){
+  for(let y=0;y<GROUND-4;y++)for(let x=0;x<COLS;x++){const h=hash(x+99,y);
+    if(h<.012){const tw=.35+.3*Math.sin(T*2+h*900);put(x,y,h<.004?'+':'.',tw*.8,tw*.85,tw)}}}
+function ground(){
+  for(let x=0;x<COLS;x++){const s=GROUND+Math.round(Math.sin(x*.13)*.6+Math.sin(x*.05+1)*.5);
+    for(let y=s;y<ROWS;y++){const n=hash(x,y),l=.6-.07*(y-s)+.1*n;
+      put(x,y,y===s?'~':n<.5?'.':':',l*.8,l*.88,l*1.1)}}}
+function snow(T,front){
+  for(const f of FLAKES){if(f.front!==front||(f.tx!==undefined&&T>=WISH_AT))continue;
+    const [x,y]=fall(f,T);
+    if(front)put(x,y,f.big?'*':'+',.62,.66,.78);else put(x,y,'.',.36,.4,.52)}}
+function box(g,p){
+  const rows=Math.ceil(g.h*p);
+  for(let j=0;j<rows;j++){const y=GROUND-1-j,top=j===g.h-1;
+    for(let i=0;i<g.w;i++){const mid=i===(g.w>>1),side=!i||i===g.w-1;
+      const ch=top?(mid?'&':'='):side||mid?'|':'#',k=top?1:mid?1:.7;
+      const c=mid?[1.5,1.15,.4]:g.c;put(g.x+i,y,ch,c[0]*k,c[1]*k,c[2]*k)}}}
+
+// ---------- the six steps (the code panel shows these) ----------
+function trunk(t){
+  // a stem grows out of the snow, all the way to the tip
+  const top=GROUND-ease(clamp(t/1.3))*(GROUND-TOP);
+  for(let y=GROUND-1;y>=top;y--){
+    const w=y>BASE-2?2:0;
+    for(let x=-w;x<=w;x++)put(CX+x,y,'|',.55,.33,.16);
+  }
+}
+function branches(t){
+  // each row opens out from the stem, bottom row first
+  for(let y=BASE;y>=TOP;y--){
+    const p=ease(clamp((t-(BASE-y)*.11)/.9));
+    if(!p)continue;
+    const w=Math.round(half(y)*p);
+    for(let x=-w;x<=w;x++){
+      const n=hash(x,y),edge=x===-w||x===w;
+      const ch=!w?'^':edge?(x<0?'/':'\\'):'^^#%=+'[n*6|0];
+      put(CX+x,y,ch,.1+.12*n,.4+.4*n,.16+.14*n);
+    }
+  }
+}
+function garland(t){
+  // one string of lights wound round the tree, lit in order
+  const on=t*PATH.length/2.4;
+  PATH.forEach((p,i)=>{
+    if(i>on)return;
+    if(!p.bulb)return put(p.x,p.y,'-',.55,.42,.2);
+    const [r,g,b]=BULB[(i/3|0)%4];
+    const tw=.55+.45*Math.sin(t*4+i);
+    put(p.x,p.y,'o',r*tw,g*tw,b*tw);
+    light(p.x,p.y,r*tw,g*tw,b*tw);
+  });
+}
+function ornaments(t){
+  // baubles drop from the sky and bounce onto the branches
+  BAUBLES.forEach((o,i)=>{
+    const p=clamp((t-i*.1)/.9);
+    if(!p)return;
+    const y=o.y-(1-bounce(p))*(o.y+3),[r,g,b]=o.c;
+    put(o.x,y,o.ch,r,g,b);
+    light(o.x,y,r*.4,g*.4,b*.4);
+  });
+  // then the presents pop up underneath
+  GIFTS.forEach((g,i)=>box(g,ease(clamp((t-.8-i*.2)/.5))));
+}
+function star(t){
+  // the star falls onto the tip, then its rays start to pulse
+  const s=clamp(t/.8),y=-2+TOP*bounce(s);
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,len=s*(i%2?1.5:3)*(1+.3*Math.sin(t*3));
+    for(let d=1;d<=len;d+=.5)
+      put(CX+Math.cos(a)*d*2,y+Math.sin(a)*d,dir(a),1.7,1.3,.4);
+  }
+  put(CX,y,'*',2.4,2,1);
+  light(CX,y,2*s,1.6*s,.6*s,8);
+}
+function wish(t){
+  // some flakes stop falling and spell out next year
+  for(const f of YEAR){
+    const p=ease(clamp((t-f.delay)/2));
+    const [x,y]=fall(f,WISH_AT+t);
+    const k=.8+.3*Math.sin(t*3-f.tx*.25);
+    put(x+(f.tx-x)*p,y+(f.ty-y)*p,p>.97?'#':'*',k,k,1.2*k);
+  }
+}
+const STEPS=[[trunk,.4],[branches,1.8],[garland,6.2],[ornaments,9],[star,11.2],[wish,WISH_AT]]
+  .map(([fn,at],i,a)=>({fn,at,len:(a[i+1]?a[i+1][1]:at+3.6)-at}));
+
+// ---------- painting ----------
+const sky0=sx.createLinearGradient(0,0,0,SH);sky0.addColorStop(0,'#04060b');sky0.addColorStop(.7,'#0a1022');sky0.addColorStop(1,'#111a30');
+const css=(r,g,b)=>`rgb(${Math.min(255,r*230)|0},${Math.min(255,g*230)|0},${Math.min(255,b*230)|0})`;
+function paint(){
+  sx.fillStyle=sky0;sx.fillRect(0,0,W,SH);gx.clearRect(0,0,W,SH);
+  sx.font='bold 19px '+MONO;sx.textAlign='center';sx.textBaseline='middle';
+  for(let k=0;k<N;k++){const ch=CHR[k];if(!ch)continue;
+    const x=k%COLS,y=k/COLS|0,c=css(R[k],G[k],B[k]);
+    sx.fillStyle=c;sx.fillText(ch,x*CW+CW/2,y*CH+CH/2+1);
+    if(Math.max(R[k],G[k],B[k])>.95){gx.fillStyle=c;gx.fillRect(x*CW,y*CH+3,CW,CH-6)}}
+  cx.drawImage(sc,0,SY);
+  cx.save();cx.globalCompositeOperation='lighter';
+  cx.filter='blur(16px)';cx.globalAlpha=.75;cx.drawImage(gc,0,SY);
+  cx.filter='blur(5px)';cx.globalAlpha=.45;cx.drawImage(gc,0,SY);
+  cx.restore()}
+
+// ---------- header: the terminal line and live counts ----------
+function header(T){
+  cx.fillStyle='#05070c';cx.fillRect(0,0,W,SY);cx.textBaseline='alphabetic';
+  cx.font='600 27px '+MONO;cx.textAlign='left';cx.fillStyle='#7ee787';cx.fillText('~/xmas $',44,72);
+  const cmd='node xmas_tree.js'.slice(0,Math.max(0,T*45|0)),x0=44+cx.measureText('~/xmas $ ').width;
+  cx.fillStyle='#e8ebf2';cx.fillText(cmd,x0,72);
+  cx.font='21px '+MONO;cx.textAlign='right';cx.fillStyle='rgba(200,208,224,.6)';
+  cx.fillText('t '+T.toFixed(2).padStart(5,'0')+'s',W-44,72);cx.textAlign='left';
+  if(T>WISH_AT+3.4){const msg=('> '+MESSAGE).slice(0,(T-WISH_AT-3.4)*22|0);
+    cx.font='600 25px '+MONO;cx.fillStyle='#f5c451';cx.fillText(msg,44,120);return}
+  const lit=Math.round(clamp((T-6.2)/2.4)*NBULB);
+  const bb=BAUBLES.filter((o,i)=>T-9-i*.1>0).length;
+  const yr=YEAR.filter(f=>T-WISH_AT-f.delay>1.6).length;
+  cx.fillStyle='rgba(200,208,224,.72)';
+  cx.fillText(`lights ${String(lit).padStart(2,'0')}/${NBULB}  baubles ${String(bb).padStart(2,'0')}/14  snow ${FLAKES.length}  in ${YEAR_TEXT}: ${String(yr).padStart(3,'0')}`,44,120)}
+
+// ---------- code panel: types the running step's real source ----------
+const SRC=document.getElementById('main').textContent;
+const KW=/^(function|const|let|for|if|return|else|continue|of)$/;
+const PAL={k:'#ff7b93',f:'#7fd1ff',n:'#f5c451',s:'#a5e07a',c:'#5f6b80',i:'#d6dbe6',p:'#8a93a6'};
+function lex(line){const out=[],re=/(\/\/.*$)|('[^']*')|(\d*\.?\d+)|([A-Za-z_]\w*)(?=\s*\()|([A-Za-z_]\w*)|(\s+)|(.)/g;let m;
+  while((m=re.exec(line)))out.push([m[0],m[1]?'c':m[2]?'s':m[3]?'n':m[4]?(KW.test(m[4])?'k':'f'):m[5]?(KW.test(m[5])?'k':'i'):'p']);
+  return out}
+STEPS.forEach(s=>{const src=s.fn.toString();s.lines=src.split('\n').map(lex);
+  s.chars=src.length;s.first=SRC.slice(0,SRC.indexOf(src)).split('\n').length});
+function panel(T){
+  cx.fillStyle='#0a0d14';cx.fillRect(0,PY,W,H-PY);cx.fillStyle='#1c2233';cx.fillRect(0,PY,W,2);
+  let si=-1;STEPS.forEach((s,i)=>{if(T>=s.at)si=i});
+  cx.font='22px '+MONO;cx.textAlign='left';cx.textBaseline='alphabetic';
+  cx.fillStyle='#e8ebf2';cx.fillText('xmas_tree.js',44,PY+50);
+  cx.fillStyle='#f5c451';cx.fillRect(44,PY+62,cx.measureText('xmas_tree.js').width,3);
+  for(let i=0;i<STEPS.length;i++){cx.fillStyle=i<si?'#f5c451':i===si?'#ffe8a8':'#262d40';
+    cx.fillRect(W-44-(STEPS.length-i)*30,PY+34,22,22)}
+  if(si>=0){cx.textAlign='right';cx.fillStyle='rgba(200,208,224,.6)';
+    cx.fillText(`step ${si+1}/6  ${STEPS[si].fn.name}()`,W-44-STEPS.length*30-18,PY+52);cx.textAlign='left'}
+  cx.fillStyle='#161a26';cx.fillRect(0,PY+84,W,1);
+  cx.font='23px '+MONO;const cw=cx.measureText('M').width,LH=34,y0=PY+136;
+  const blink=Math.sin(T*9)>0;
+  if(si<0){if(blink){cx.fillStyle='#f5c451';cx.fillRect(104,y0-24,cw,30)}return}
+  const s=STEPS[si];let left=Math.floor((T-s.at)*s.chars/(s.len*.75)),cxp=104,cyp=y0;
+  for(let l=0;l<s.lines.length&&left>=0;l++){const y=y0+l*LH;
+    cx.textAlign='right';cx.fillStyle='#3d4558';cx.fillText(String(s.first+l),82,y);cx.textAlign='left';
+    let x=104;
+    for(const [tx,k] of s.lines[l]){if(left<=0)break;const v=tx.slice(0,left);left-=v.length;
+      cx.fillStyle=PAL[k];cx.fillText(v,x,y);x+=v.length*cw}
+    cxp=x;cyp=y;left--}
+  if(left<0||blink){cx.fillStyle='#f5c451';cx.fillRect(cxp+2,cyp-24,cw*.6,30)}}
+
+// ---------- one frame ----------
+function renderAt(T){
+  CHR.fill('');R.fill(0);G.fill(0);B.fill(0);LIGHTS.length=0;
+  sky(T);ground();snow(T,false);
+  for(const s of STEPS)if(T>=s.at)s.fn(T-s.at);
+  snow(T,true);shine();paint();header(T);panel(T)}
+window.renderAt=renderAt;window.END=END;
+
+function fit(){const k=Math.min(innerWidth/W,innerHeight/H);
+  Object.assign(cv.style,{width:W*k+'px',height:H*k+'px',left:(innerWidth-W*k)/2+'px',top:(innerHeight-H*k)/2+'px'})}
+addEventListener('resize',fit);fit();
+if(q.has('t'))renderAt(+q.get('t'));
+else if(!q.has('render')){let t0=performance.now();cv.onclick=()=>t0=performance.now();
+  (function loop(){renderAt((performance.now()-t0)/1000);requestAnimationFrame(loop)})()}
+</script>
+</body></html>

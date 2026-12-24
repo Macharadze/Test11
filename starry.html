@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="ka"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>starry_night.js</title>
+<!--
+  Source: https://github.com/alpersahin13/ascii-art (MIT License, Copyright (c) 2026 Alper Şahin)
+  starry_night.js - Van Gogh's The Starry Night (1889), painted with text characters.
+  Every brush stroke is a character: the swirling sky, the stars, the moon, the hills,
+  the village and the cypress. No images, no video, no libraries. Plain Canvas 2D.
+
+  Run:    open this file in Chrome, Edge or Safari. Click to replay.
+  Freeze: add ?t=20 to the URL to stop at second 20.
+  Record: ?render turns the clock off; call renderAt(seconds) yourself.
+
+  The seven "steps" (sky, swirl, stars, moon, hills, village, cypress) paint the picture.
+  The code panel at the bottom types out the real source of the step that is running.
+-->
+<style>
+html,body{margin:0;height:100%;background:#05070c;overflow:hidden}
+canvas{position:absolute;cursor:pointer}
+.back{position:fixed;bottom:10px;left:12px;background:rgba(0,0,0,.45);border-radius:8px;z-index:5;color:#ffd98a;text-decoration:none;padding:6px 4px;font-family:"Segoe UI","Noto Sans Georgian",system-ui,sans-serif;text-shadow:0 0 8px #000}
+</style></head>
+<body><a class="back" href="index.html">← კალენდარში</a><canvas id="c" width="1080" height="1920"></canvas>
+<script id="main">
+const q=new URLSearchParams(location.search);
+
+// ---------- layout ----------
+const W=1080,H=1920,CW=12,CH=20,COLS=90,ROWS=56;
+const SY=150,SH=ROWS*CH,PY=SY+SH;           // header | painting | code panel
+const MONO="'JetBrains Mono','Cascadia Code',Menlo,Consolas,monospace";
+const BAND=34;                               // width of one colour band, in px
+const VORTEX=[[560,300,215,0],[712,495,125,1]]; // x, y, radius, order
+const STARS=[[237,70,58],[505,48,36],[770,150,76],[335,282,70],[30,440,62],
+             [122,485,66],[372,552,112],[888,448,58],[1046,566,44]];
+const MOON=[972,128];
+const SIGN_AT=18.6,END=23;
+const MESSAGE='"the starry night", vincent van gogh, 1889';
+
+const cv=document.getElementById('c'),cx=cv.getContext('2d');
+const sc=document.createElement('canvas'),gc=document.createElement('canvas'),wc=document.createElement('canvas');
+sc.width=gc.width=wc.width=W;sc.height=gc.height=wc.height=SH;
+const sx=sc.getContext('2d'),gx=gc.getContext('2d'),wx=wc.getContext('2d');
+
+// ---------- helpers ----------
+function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash(x,y){let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)|0;
+  h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296}
+const clamp=v=>v<0?0:v>1?1:v, ease=p=>1-Math.pow(1-p,3);
+function dir(a){a=((a%Math.PI)+Math.PI)%Math.PI;
+  return a<.39||a>2.75?'-':a<1.18?'\\':a<1.96?'|':'/'}
+const px=x=>x*CW+CW/2, py=y=>y*CH+CH/2;      // cell -> pixel centre
+let T=0;                                     // the clock, in seconds
+
+// ---------- the character grid ----------
+const N=COLS*ROWS,CHR=new Array(N),R=new Float32Array(N),G=new Float32Array(N),B=new Float32Array(N);
+const GLOW=new Uint8Array(N);
+function put(x,y,ch,r,g,b,glow=0){x=Math.round(x);y=Math.round(y);
+  if(x<0||y<0||x>=COLS||y>=ROWS)return;const k=y*COLS+x;
+  CHR[k]=ch;R[k]=r;G[k]=g;B[k]=b;GLOW[k]=glow?1:0}
+function tint(x,y,ch,c,k=1,glow=0){put(x,y,ch,c[0]*k,c[1]*k,c[2]*k,glow)}
+function disc(cx,cy,r,fn){            // fn(x,y,distance,angle) for every cell within r
+  if(!(r>0))return;
+  for(let y=Math.max(0,(cy-r)/CH|0);y<=Math.min(ROWS-1,(cy+r)/CH);y++)
+    for(let x=Math.max(0,(cx-r)/CW|0);x<=Math.min(COLS-1,(cx+r)/CW);x++){
+      const dx=px(x)-cx,dy=py(y)-cy,d=Math.hypot(dx,dy);
+      if(d<=r)fn(x,y,d,Math.atan2(dy,dx))}}
+
+// ---------- palettes ----------
+const SKY=[[.12,.22,.55],[.2,.38,.82],[.12,.22,.55],[.3,.54,.95],
+           [.2,.38,.82],[.5,.72,1],[.3,.54,.95],[.2,.38,.82]];
+const CURL=[[1.15,1.12,.9],[.72,.88,1],[.16,.3,.75],[.1,.2,.55]];
+const HALO=[[1.6,1.5,1.05],[1.5,1.25,.45],[1.15,1.1,.72],[.5,.68,.95]];
+const GOLD=[[1.35,1.1,.35],[1.2,.7,.2],[1.3,1.2,.65],[.5,.62,.8]];
+const HILL=[[.42,.6,.95],[.05,.09,.28],[.1,.18,.42],[.06,.12,.33]];
+const LUNA=[1.8,1.5,.5],DUSK=[1.25,.9,.35],SPARK=[1.5,1.45,1.1];
+const ROOF=[.62,.5,.32],WALL=[.24,.32,.58],LAMP=[1.65,1.3,.42],SPIRE=[.5,.66,1];
+const TREE=[[.08,.08,.05],[.2,.25,.1],[.38,.2,.09],[.12,.15,.08],[.44,.46,.2]];
+
+// ---------- the land ----------
+function ridge(X){const hump=(c,w)=>Math.exp(-((X-c)/w)*((X-c)/w));
+  return 770-150*hump(900,260)-45*hump(570,110)+10*Math.sin(X/38)}
+function flame(Y,w,top){return Y<top?.01:w*Math.pow((Y-top)/(SH-top),.7)*(1+.15*Math.sin(Y/37))}
+const CHURCH={x:48,y:50,w:5,h:3,spire:12};
+const HOUSES=[CHURCH];{const r=rng(1889),used=new Set();
+  const mark=o=>{for(let j=-1;j<=o.h+1;j++)for(let i=-1;i<=o.w;i++)
+    used.add((o.x+i)+','+(o.y-j))};
+  const free=o=>{for(let j=-1;j<=o.h+1;j++)for(let i=-1;i<=o.w;i++)
+    if(used.has((o.x+i)+','+(o.y-j)))return false;return true};
+  mark(CHURCH);for(let j=0;j<CHURCH.spire+2;j++)used.add((CHURCH.x+2)+','+(CHURCH.y-CHURCH.h-j));
+  for(let n=0;HOUSES.length<22&&n<6000;n++){
+    const w=4+(r()*3|0),h=1+(r()<.6),x=28+(r()*(COLS-28-w)|0);
+    const y=Math.max(Math.ceil(ridge(px(x))/CH)+3+h,44)+(r()*10|0);
+    const o={x,y,w,h};if(y>=ROWS-1||!free(o))continue;
+    mark(o);HOUSES.push(o)}
+  HOUSES.sort((a,b)=>a.x-b.x)}
+const WINDOWS=HOUSES.reduce((n,o)=>n+(o.w-2)*o.h,0);
+
+// ---------- the sky's flow field ----------
+function wind(x,y){
+  // a wavy stream function: strokes run along its contour lines
+  const X=px(x),Y=py(y),u=X/150-T*.35+1,v=X/55+Y/90+T*.25;
+  const hz=(Y-ridge(X)+40)/45,rb=(Y-510+90*Math.sin(X/320))/48;  // horizon, light wave
+  return {psi:Y+38*Math.sin(u)+16*Math.sin(v),lit:.7*Math.exp(-hz*hz)+.55*Math.exp(-rb*rb),
+          gx:38/150*Math.cos(u)+16/55*Math.cos(v),gy:1+16/90*Math.cos(v)}}
+function brush(x,y,f){
+  // one stroke: its slant follows the flow, its colour comes from the band it sits in
+  const b=Math.floor(f.psi/BAND+hash(x,y)*.45),c=SKY[b&7];
+  const k=.85+.12*Math.sin(T*2.2+hash(y,x)*40),L=f.lit;
+  put(x,y,dir(Math.atan2(-f.gx,f.gy)),(c[0]+L*.45)*k,(c[1]+L*.42)*k,(c[2]+L*.15)*k)}
+
+// ---------- the seven steps (the code panel shows these) ----------
+function sky(t){
+  // short strokes that follow the wind, swept in from the left
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    if(x>t*42-hash(x,y)*14)continue;
+    brush(x,y,wind(x,y));
+  }
+}
+function swirl(t){
+  // two whirlpools open up in the wind and never stop turning
+  for(const [vx,vy,size,i] of VORTEX){
+    const R=size*ease(clamp((t-i*.5)/1.8));
+    disc(vx,vy,R,(x,y,d,a)=>{
+      const r=d/R;
+      if(hash(x,y)<(r-.6)*2.5)return;            // ragged edge
+      const arm=r*1.5+a/6.283-T*.25;             // spiral bands
+      tint(x,y,dir(a+1.9),CURL[Math.floor(arm*4)&3],1.15-.3*r);
+    });
+  }
+}
+function stars(t){
+  // each star pops in, ringed by halos of white, yellow and blue
+  STARS.forEach(([sx,sy,size],i)=>{
+    const p=ease(clamp((t-i*.18)/.8));
+    const R=size*p*(1+.08*Math.sin(T*2.5+i*2));
+    const k=.85+.2*Math.sin(T*3+i*1.7);          // twinkle
+    disc(sx,sy,R,(x,y,d,a)=>{
+      const r=d/R,c=HALO[Math.min(3,r*3.6+hash(x,y)*.6|0)];
+      tint(x,y,r<.2?'@':dir(a+1.57),c,k*(1.15-.45*r),r<.45);
+    });
+  });
+  for(let i=0;i<70&&t>2;i++){             // tiny sparks blink on and off
+    const s=Math.sin(T*1.7+i*2.3),x=hash(i,7)*COLS,y=hash(i,9)*34;
+    if(s>.75)tint(x,y,s>.93?'*':'+',SPARK,1,1);
+  }
+}
+function moon(t){
+  // a crescent: one disc minus another, in a wide orange halo
+  const p=ease(clamp(t/1.4)),R=165*p*(1+.04*Math.sin(T*2));
+  const [mx,my]=MOON;
+  disc(mx,my,R,(x,y,d,a)=>{
+    if(hash(y,x)<(d/R-.75)*4)return;              // soft rim
+    const dark=Math.hypot(px(x)-mx-30,py(y)-my+22)<58*p;
+    if(d<70*p)return tint(x,y,dark?':':'@',dark?DUSK:LUNA,1,!dark);
+    const c=GOLD[(d/R*5+hash(x,y)*.6|0)%4];
+    tint(x,y,dir(a+1.57),c,1.05-.45*d/R);
+  });
+}
+function hills(t){
+  // rolling blue hills rise up behind the village
+  for(let x=0;x<COLS;x++){
+    const X=px(x),top=ridge(X)+(1-ease(clamp(t/1.6-x/200)))*420;
+    const a=Math.atan2(ridge(X+6)-ridge(X-6),12);
+    for(let y=Math.max(0,top/CH|0);y<ROWS;y++){
+      const d=(py(y)-top)/22+hash(x,y)*.7,c=HILL[(d|0)%4];
+      const w=a*Math.max(0,1-d/10)+.45*Math.sin(X/70+py(y)/45);
+      tint(x,y,d<1?'~':dir(w),c);
+    }
+  }
+}
+function village(t){
+  // little houses pop up, then their windows start to glow
+  HOUSES.forEach((o,n)=>{
+    if(t<n*.05)return;
+    for(let j=0;j<=o.h;j++)for(let i=0;i<o.w;i++){
+      const x=o.x+i,y=o.y-j,edge=!i||i===o.w-1,h=hash(x,y);
+      const lit=t>1.5&&h<.6&&Math.sin(T*.9+h*60)>-.5;
+      if(j===o.h)tint(x,y,!i?'/':edge?'\\':'=',ROOF);
+      else if(lit&&!edge)tint(x,y,'#',LAMP,1,1);
+      else tint(x,y,edge?'|':'.',WALL);
+    }
+  });
+  const s=ease(clamp((t-.8)/1.2))*CHURCH.spire;  // steeple last
+  for(let j=0;j<s;j++)
+    tint(CHURCH.x+2,CHURCH.y-CHURCH.h-1-j,j+1>=s?'^':'|',SPIRE);
+}
+function cypress(t){
+  // a cypress licks upward like a dark green flame
+  const top=SH-ease(clamp(t/2.2))*(SH-30);
+  for(let y=ROWS-1;y>=0&&py(y)>top;y--){
+    const Y=py(y),h=Y/SH,sway=Math.sin(T*1.4+Y/90)*(1-h)*16;
+    for(let x=0;x<32;x++){
+      const X=px(x)-sway;
+      const d=Math.min(Math.abs(X-165-25*h)/flame(Y,140,40),
+                       Math.abs(X-300)/flame(Y,55,640));
+      if(d>1)continue;
+      const w=Math.sin(Y/38+X/26-T*2);
+      const c=TREE[(d*4+w+hash(x,y)+5|0)%5];
+      tint(x,y,Math.abs(w)<.35?'|':w>0?')':'(',c);
+    }
+  }
+}
+const STEPS=[[sky,.4],[swirl,3],[stars,5.8],[moon,8.4],[hills,10.8],[village,12.8],[cypress,15.6]]
+  .map(([fn,at],i,a)=>({fn,at,len:(a[i+1]?a[i+1][1]:SIGN_AT)-at}));
+
+// ---------- painting ----------
+const css=(r,g,b)=>`rgb(${Math.min(255,r*230)|0},${Math.min(255,g*230)|0},${Math.min(255,b*230)|0})`;
+let STROKES=0;
+function paint(){
+  sx.fillStyle='#05070c';sx.fillRect(0,0,W,SH);gx.clearRect(0,0,W,SH);
+  wx.fillStyle='#05070c';wx.fillRect(0,0,W,SH);STROKES=0;   // a soft wash of colour
+  for(let k=0;k<N;k++){if(!CHR[k])continue;STROKES++;       // under the strokes
+    wx.fillStyle=css(R[k],G[k],B[k]);wx.fillRect(k%COLS*CW,(k/COLS|0)*CH,CW,CH)}
+  sx.save();sx.filter='blur(7px)';sx.globalAlpha=.45;sx.drawImage(wc,0,0);sx.restore();
+  sx.font='bold 19px '+MONO;sx.textAlign='center';sx.textBaseline='middle';
+  for(let k=0;k<N;k++){const ch=CHR[k];if(!ch)continue;
+    const x=k%COLS,y=k/COLS|0,c=css(R[k],G[k],B[k]);
+    sx.fillStyle=c;sx.fillText(ch,x*CW+CW/2,y*CH+CH/2+1);
+    if(GLOW[k]){gx.fillStyle=c;gx.fillRect(x*CW,y*CH+3,CW,CH-6)}}
+  cx.drawImage(sc,0,SY);
+  cx.save();cx.globalCompositeOperation='lighter';
+  cx.filter='blur(16px)';cx.globalAlpha=.7;cx.drawImage(gc,0,SY);
+  cx.filter='blur(5px)';cx.globalAlpha=.4;cx.drawImage(gc,0,SY);
+  cx.restore()}
+
+// ---------- header: the terminal line and live counts ----------
+function header(T){
+  cx.fillStyle='#05070c';cx.fillRect(0,0,W,SY);cx.textBaseline='alphabetic';
+  cx.font='600 27px '+MONO;cx.textAlign='left';cx.fillStyle='#7ee787';cx.fillText('~/art $',44,72);
+  const cmd='node starry_night.js'.slice(0,Math.max(0,T*45|0)),x0=44+cx.measureText('~/art $ ').width;
+  cx.fillStyle='#e8ebf2';cx.fillText(cmd,x0,72);
+  cx.font='21px '+MONO;cx.textAlign='right';cx.fillStyle='rgba(200,208,224,.6)';
+  cx.fillText('t '+T.toFixed(2).padStart(5,'0')+'s',W-44,72);cx.textAlign='left';
+  if(T>SIGN_AT+.2){const msg=('> '+MESSAGE).slice(0,(T-SIGN_AT-.2)*24|0);
+    cx.font='600 25px '+MONO;cx.fillStyle='#f5c451';cx.fillText(msg,44,120);return}
+  const st=STARS.filter((s,i)=>T-5.8-i*.18>.4).length;
+  const sw=T>4.2?2:T>3.4?1:0;
+  const wi=Math.round(WINDOWS*.6*clamp((T-14.3)/.8));
+  cx.fillStyle='rgba(200,208,224,.72)';
+  cx.fillText(`stars ${st}/${STARS.length}  swirls ${sw}/2  windows ${String(wi).padStart(2,'0')}  strokes ${String(STROKES).padStart(4,'0')}`,44,120)}
+
+// ---------- code panel: types the running step's real source ----------
+const SRC=document.getElementById('main').textContent;
+const KW=/^(function|const|let|for|if|return|else|continue|of)$/;
+const PAL={k:'#ff7b93',f:'#7fd1ff',n:'#f5c451',s:'#a5e07a',c:'#5f6b80',i:'#d6dbe6',p:'#8a93a6'};
+function lex(line){const out=[],re=/(\/\/.*$)|('[^']*')|(\d*\.?\d+)|([A-Za-z_]\w*)(?=\s*\()|([A-Za-z_]\w*)|(\s+)|(.)/g;let m;
+  while((m=re.exec(line)))out.push([m[0],m[1]?'c':m[2]?'s':m[3]?'n':m[4]?(KW.test(m[4])?'k':'f'):m[5]?(KW.test(m[5])?'k':'i'):'p']);
+  return out}
+STEPS.forEach(s=>{const src=s.fn.toString();s.lines=src.split('\n').map(lex);
+  s.chars=src.length;s.first=SRC.slice(0,SRC.indexOf(src)).split('\n').length});
+function panel(T){
+  cx.fillStyle='#0a0d14';cx.fillRect(0,PY,W,H-PY);cx.fillStyle='#1c2233';cx.fillRect(0,PY,W,2);
+  let si=-1;STEPS.forEach((s,i)=>{if(T>=s.at)si=i});
+  cx.font='22px '+MONO;cx.textAlign='left';cx.textBaseline='alphabetic';
+  cx.fillStyle='#e8ebf2';cx.fillText('starry_night.js',44,PY+50);
+  cx.fillStyle='#f5c451';cx.fillRect(44,PY+62,cx.measureText('starry_night.js').width,3);
+  for(let i=0;i<STEPS.length;i++){cx.fillStyle=i<si?'#f5c451':i===si?'#ffe8a8':'#262d40';
+    cx.fillRect(W-44-(STEPS.length-i)*30,PY+34,22,22)}
+  if(si>=0){cx.textAlign='right';cx.fillStyle='rgba(200,208,224,.6)';
+    cx.fillText(`step ${si+1}/${STEPS.length}  ${STEPS[si].fn.name}()`,W-44-STEPS.length*30-18,PY+52);cx.textAlign='left'}
+  cx.fillStyle='#161a26';cx.fillRect(0,PY+84,W,1);
+  cx.font='23px '+MONO;const cw=cx.measureText('M').width,LH=34,y0=PY+136;
+  const blink=Math.sin(T*9)>0;
+  if(si<0){if(blink){cx.fillStyle='#f5c451';cx.fillRect(104,y0-24,cw,30)}return}
+  const s=STEPS[si];let left=Math.floor((T-s.at)*s.chars/(s.len*.75)),cxp=104,cyp=y0;
+  for(let l=0;l<s.lines.length&&left>=0;l++){const y=y0+l*LH;
+    cx.textAlign='right';cx.fillStyle='#3d4558';cx.fillText(String(s.first+l),82,y);cx.textAlign='left';
+    let x=104;
+    for(const [tx,k] of s.lines[l]){if(left<=0)break;const v=tx.slice(0,left);left-=v.length;
+      cx.fillStyle=PAL[k];cx.fillText(v,x,y);x+=v.length*cw}
+    cxp=x;cyp=y;left--}
+  if(left<0||blink){cx.fillStyle='#f5c451';cx.fillRect(cxp+2,cyp-24,cw*.6,30)}}
+
+// ---------- one frame ----------
+function renderAt(t){
+  T=t;CHR.fill('');R.fill(0);G.fill(0);B.fill(0);GLOW.fill(0);
+  for(const s of STEPS)if(T>=s.at)s.fn(T-s.at);
+  paint();header(T);panel(T)}
+window.renderAt=renderAt;window.END=END;
+
+function fit(){const k=Math.min(innerWidth/W,innerHeight/H);
+  Object.assign(cv.style,{width:W*k+'px',height:H*k+'px',left:(innerWidth-W*k)/2+'px',top:(innerHeight-H*k)/2+'px'})}
+addEventListener('resize',fit);fit();
+if(q.has('t'))renderAt(+q.get('t'));
+else if(!q.has('render')){let t0=performance.now();cv.onclick=()=>t0=performance.now();
+  (function loop(){renderAt((performance.now()-t0)/1000);requestAnimationFrame(loop)})()}
+</script>
+</body></html>
