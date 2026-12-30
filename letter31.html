@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ბოლო წერილი</title>
+<title> წერილი</title>
 <style>
   :root { --gold:#ffd98a; --text:#fff6ee; }
   * { box-sizing:border-box; }
@@ -50,7 +50,7 @@
 </head>
 <body>
   <a class="back" href="index.html">← კალენდარში</a>
-  <h1>💌 ბოლო წერილი</h1>
+  <h1>💌 წლის ბოლო საჩუქარი</h1>
 
   <div class="stage" id="stage">
     <div class="env" id="env"><div class="body"></div><div class="flap"></div><div class="seal">❤</div></div>
@@ -59,7 +59,7 @@
       <p id="txt"></p><span class="cursor" id="cur"></span>
       <div class="sign" id="sign"></div>
     </div>
-    <div class="skip" id="skip" style="display:none">დააჭირე ფურცელს, თუ სწრაფად გინდა წაკითხვა</div>
+    <div class="skip" id="skip" style="display:none">დააჭირე ფურცელს</div>
   </div>
 
 <script src="gifts.js"></script>
@@ -68,7 +68,13 @@
   const LETTER =
 `${CONFIG.name},
 
-აქ იქნება წერილი ✍️`;
+სიმართლე გითხრა ბევრი ვიფიქრე ბოლო საჩუქარი რა უნდა ყოფილიყო,წინებს ნახავდი რა ხელოვნების ნიმუშია(მგონი ხატვა ჩემი საქმეა), მაგრამ ამაზე ძვირფას ალბათ ვერაფერს გაჩუქებდი,
+ ეს წელი სრულად შენთან ასოცირდება, დაწყების დღიდან ბოლო წუთამდე, ასე უეცრად მაჩუქა შენი თავი ამ წელმა დაა მის მერე შენ გარეშე წამიც არ მსურს გავატარო,
+ ვერც კი ვიაზრებ რამდენი რამე შეიცვალა ჩემში, რამდენი მოგონება დავაგროვეთ ერთი წლის განმავლობაში და რაც მთავარიაა ჩავყარეთ საფუძველი რაზეც 
+ მრავალი წელი ერთად უნდა გავატაროთ, როგორც იმ კაცმა გვითხრა რომში, წლებიის მერეც ასე უნდა ვიყოთ, ვცეთ კაცს პატივი ))) 
+    
+ 
+ ps: წერტილ-მძიმე შენ დაუსვი, მე არ ვარ ფილოლოგიიი, ბერძნულ-რომაული მითუმეტეს. `;
 
   const env = document.getElementById("env"), paper = document.getElementById("paper");
   const txt = document.getElementById("txt"), cur = document.getElementById("cur");
